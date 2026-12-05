@@ -1,164 +1,255 @@
-# 🎶 Music AI Suite – Lokale Musiksammlung, Transkription & Künstler-KI
+# 🎶 Music AI Suite
 
-Die **Music AI Suite** ist ein **100 % lokales, datenschutzfreundliches Musik- und KI-Ökosystem**, das deine Musiksammlung nicht nur verwaltet, sondern sie zum Leben erweckt. Statt Songs nur abzuspielen, baut das System für jeden Künstler eine eigene lokale Wissensbasis (`_ki_wissen`) aus Lyrics, Biografien und Interviews auf.
+**Dein 100 % lokales, datenschutzfreundliches Ökosystem für Musiksammlung, Lyrics-Transkription, Künstler-KI und Musikphilosophie.**
 
-### Der Workflow im Überblick
+🔗 **Repository:** [github.com/andre-renis/music-ai-suite](https://github.com/andre-renis/music-ai-suite)
 
-1. **`looki`** lädt komplette Alben aus YouTube-Playlists herunter, sortiert sie sauber und versieht sie mit vollständigen ID3-Tags sowie Album-Covern.
-2. **`tipsy`** transkribiert und übersetzt mehrsprachige Songs, Konzerte oder Videos per lokalem Whisper-Modell und bettet die Lyrics direkt in deine MP3-Dateien ein.
-3. **`arty`** (unterstützt durch **`fetch_artist_data`** und **`artist_chat`**) sammelt Songtexte, Wikipedia-Artikel sowie YouTube-Interviews (mit automatischem `tipsy`-Fallback, falls Untertitel fehlen) und lässt dich per lokalem LLM direkt mit dem Künstler chatten.
-4. **`smiley`** analysiert die gesammelten Wissensbasen all deiner Künstler, destilliert deren Kernphilosophie heraus und exportiert eine interaktive Wissens- und Ähnlichkeitskarte für **Gephi**.
+Die **Music AI Suite** verwandelt einen einfachen Musikordner auf deiner Festplatte in eine interaktive Wissens- und Forschungsdatenbank. Statt Songs nur abzuspielen, lädt die Suite Alben herunter, bettet mehrsprachige Songtexte ein, sucht digitale CD-Booklets, lässt dich direkt mit deinen Lieblingskünstlern chatten und kartiert über alle Künstler hinweg deren „Liebes-Kompass“ für die Visualisierung in **Gephi**.
 
----
+## 🗺️ Die Werkzeuge & der Workflow im Überblick
 
-## 1. Systemvoraussetzungen & VS Code + `venv` Setup
+Alle Skripte arbeiten auf derselben, sauberen Ordnerstruktur (`Musik/<Künstler>/<Album>/`) und erweitern jeden Künstler um einen eigenen lokalen Wissensordner (`_ki_wissen/`):
 
-### Externe System-Tools
+1. **`looki.py` (Musik-Downloader & Tagger):** Liest eine `albums.csv`, lädt komplette YouTube-Playlists als MP3s herunter, nummeriert Tracks (`001 - ...`) und bettet vollständige ID3-Tags samt Cover-Art ein.
 
-Damit Audioverarbeitung und lokale KI-Modelle laufen, müssen vorab zwei Programme systemweit installiert sein:
+2. **`import_booklets.py` (Booklet-Finder):** Durchsucht das Internet Archive (`archive.org`) automatisch nach passenden digitalen CD-Booklets (`booklet.pdf`) für alle Alben in deiner Sammlung.
 
-* **FFmpeg** (für Audio-/Videokonvertierung in `looki` und `tipsy`):
-  * **Linux (Ubuntu/Debian):**
-    ```bash
-    sudo apt update && sudo apt install -y ffmpeg
-    ```
-  * **macOS:**
-    ```bash
-    brew install ffmpeg
-    ```
-  * **Windows:**
-    ```powershell
-    choco install ffmpeg
-    ```
+3. **`tipsy.py` (Lyrics-Lookup, Whisper-Transkription & Übersetzung):** Prüft bei Audio-Dateien zuerst blitzschnell Online-Datenbanken (**LRCLIB** + **MusicBrainz**). Falls dort nichts liegt (oder bei Konzert-Videos), transkribiert es lokal per **OpenAI Whisper**, erkennt Sprachwechsel pro Zeile, übersetzt optional und bettet die Lyrics direkt in die MP3-Datei (`USLT`-Tag) ein.
 
-* **Ollama** (für die lokalen Sprachmodelle in `arty` und `smiley`):
-  * Ollama installieren, Server starten und das Modell `llama3.2:3b` herunterladen:
-    ```bash
-    ollama serve
-    ollama pull llama3.2:3b
-    ```
+4. **`fetch_artist_data.py` (Wissens-Sammler):** Baut den Ordner `<Künstler>/_ki_wissen/` auf. Es lädt Top-Songtexte von **Genius**, die Biografie von **Wikipedia** sowie **YouTube-Interviews** (inklusive automatischem `tipsy.py`-Whisper-Fallback, falls ein Interview keine Text-Untertitel hat).
 
-### Projektordner & virtuelle Umgebung (`venv`) in VS Code
+5. **`artist_chat.py` / `arty.py` (Künstler-Chatbot):** Indiziert das gesammelte Wissen aus `_ki_wissen/` lokal und lässt dich per **Ollama** (`llama3.2:3b`) im Terminal direkt in der Ich-Perspektive mit dem Künstler chatten.
 
-1. Lege alle 6 Python-Dateien (`looki.py`, `tipsy.py`, `arty.py`, `artist_chat.py`, `fetch_artist_data.py`, `smiley.py`) sowie die `albums.csv` gemeinsam in einen Projektordner (z. B. `~/music-ai-suite`).
-2. Öffne das Terminal im Projektordner, erstelle die virtuelle Umgebung und aktiviere sie:
+6. **`smiley.py` (Love-Compass & Gephi-Netzwerk):** Analysiert die Texte deiner Künstler als Moralphilosoph der Liebe (`Idolatrie` – `Glaube` – `Entzug`), speichert ein Profil (`compass.json`) pro Künstler und exportiert sowohl eine CSV-Tabelle als auch ein fertig verknüpftes Netzwerk (`relationship_compass_map.gexf`) für **Gephi**.
+
+## 🛠️ 1. Schritt-für-Schritt-Installation (Für Einsteiger)
+
+### Schritt A: Externe System-Programme installieren
+
+Damit Audio/Video umgewandelt und lokale KI-Modelle ausgeführt werden können, installiere zuerst diese zwei kostenlosen Programme auf deinem Rechner:
+
+1. **FFmpeg** (zuständig für MP3-Umwandlung und Audio-Extraktion aus Videos):
+
+   * **Linux (Ubuntu / Debian):**
+
+     ```bash
+     sudo apt update && sudo apt install -y ffmpeg
+     ```
+
+   * **macOS (mit Homebrew):**
+
+     ```bash
+     brew install ffmpeg
+     ```
+
+   * **Windows (mit Chocolatey oder Winget):**
+
+     ```powershell
+     winget install Gyan.FFmpeg
+     ```
+
+2. **Ollama** (führt das lokale Sprachmodell `llama3.2:3b` auf deinem PC aus):
+
+   * Lade Ollama von [ollama.com](https://ollama.com) herunter und installiere es.
+
+   * Öffne ein Terminal, starte den Ollama-Dienst und lade das benötigte Sprachmodell herunter:
+
+     ```bash
+     ollama serve
+     ollama pull llama3.2:3b
+     ```
+
+### Schritt B: Repository klonen & virtuelle Umgebung (`venv`) einrichten
+
+Eine virtuelle Umgebung (`venv`) sorgt dafür, dass alle Python-Pakete sauber in einem eigenen Projektordner landen und dein restliches System nicht durcheinanderbringen.
+
+1. **Repository herunterladen:**
+
    ```bash
-   cd ~/music-ai-suite
-   python3 -m venv .venv
-   source .venv/bin/activate
+   git clone https://github.com/andre-renis/music-ai-suite.git
+   cd music-ai-suite
    ```
-   *(Windows PowerShell: `.\.venv\Scripts\Activate.ps1`)*
-3. Öffne den Ordner in **VS Code**:
+
+2. **Virtuelle Umgebung erstellen und aktivieren:**
+
+   * **Linux / macOS:**
+
+     ```bash
+     python3 -m venv .venv
+     source .venv/bin/activate
+     ```
+
+   * **Windows (PowerShell):**
+
+     ```powershell
+     python -m venv .venv
+     .\.venv\Scripts\Activate.ps1
+     ```
+
+   *(Du erkennst an dem `(.venv)` am Anfang deiner Terminal-Zeile, dass die Umgebung aktiv ist.)*
+
+3. **Python-Bibliotheken installieren:**
+
    ```bash
-   code .
+   pip install --upgrade pip
+   
+   # 1. Für Downloader, Booklet-Import & Transkription (looki, import_booklets, tipsy)
+   pip install yt-dlp mutagen requests openai-whisper deep-translator langdetect musicbrainzngs
+   
+   # 2. Für Wissens-Sammler, Künstler-Chat & Liebes-Kompass (fetch_artist_data, artist_chat, smiley)
+   pip install llama-index-core llama-index-embeddings-huggingface llama-index-llms-openai-like nltk networkx numpy scikit-learn sentence-transformers lyricsgenius wikipedia youtube-transcript-api
    ```
-4. Drücke `Strg + Shift + P` (macOS: `Cmd + Shift + P`), wähle **Python: Select Interpreter** und klicke auf `./.venv/bin/python`. Alle neu geöffneten Terminals in VS Code aktivieren ab sofort automatisch deine `.venv`.
 
----
+> **💡 Tipp für VS Code Nutzer:** Öffne den Ordner mit `code .`, drücke `Strg + Shift + P` (macOS: `Cmd + Shift + P`), wähle **Python: Select Interpreter** und klicke auf `./.venv/bin/python`.
 
-## 2. Python-Pakete installieren
+## ⚙️ 2. Wichtig: Feste Pfade & API-Keys vor dem ersten Start anpassen!
 
-Installiere bei aktiver `.venv` alle benötigten Bibliotheken:
+Da die Skripte ursprünglich auf einem Linux-System entwickelt wurden, stehen an einigen Stellen noch feste Pfade (`/home/andre/...`) im Code. **Passe diese Stellen vor dem ersten Start an deinen eigenen Benutzernamen und Ordner an:**
 
-```bash
-pip install --upgrade pip
+| Datei | Zeile / Variable | Aktueller Standardwert | Was du anpassen musst | 
+| ----- | ----- | ----- | ----- | 
+| **`looki.py`** | `music_base_dir` (ca. Zeile 114) | `"/home/andre/Musik/"` | Dein gewünschter Zielordner für Musik (z. B. `"/home/DEIN_NAME/Musik/"` oder `"C:/Users/DEIN_NAME/Music/"`). | 
+| **`looki.py`** | `js_runtimes` -> `deno` (ca. Zeile 221) | `'/home/andre/.deno/bin/deno'` | Falls du kein `deno` installiert hast, **lösche** den Block `'js_runtimes': { ... },` einfach aus `ydl_opts` oder passe den Pfad an. | 
+| **`looki.py`** | Zeile 1 (Shebang) | `#!/home/andre/repositories/...` | Kein Problem beim Aufruf über `python looki.py`. Wenn du `./looki.py` direkt ausführst, durch `#!/usr/bin/env python3` ersetzen. | 
+| **`import_booklets.py`** | `music_base_dir` (Zeile 4) | `"/home/andre/Music"` | Auf denselben Musikordner wie in `looki.py` setzen (Achtung: Schreibweise `Musik` vs. `Music` angleichen!). | 
+| **`smiley.py`** | `MUSIC_BASE_DIR` (ca. Zeile 178) | `Path("/home/andre/Musik")` | Ebenfalls auf deinen einheitlichen Musikordner anpassen. | 
+| **`fetch_artist_data.py`** | `GENIUS_API_KEY` (Zeile 27) | *(Hinterlegter Key)* | Falls das Rate-Limit erreicht wird, hole dir kostenlos unter [genius.com/api-clients](https://genius.com/api-clients) einen eigenen Client Access Token und trage ihn hier ein. | 
 
-# Download, Tagging & Transkription (looki & tipsy)
-pip install yt-dlp mutagen requests openai-whisper deep-translator langdetect
+## 📂 3. So sieht deine Ordnerstruktur aus
 
-# Lokales RAG, Daten-Fetcher & Graph-Analyse (arty, fetch_artist_data, artist_chat, smiley)
-pip install llama-index-core llama-index-embeddings-huggingface llama-index-llms-openai-like "llama-index-llms-openai<0.8" nltk networkx numpy scikit-learn lyricsgenius wikipedia youtube-transcript-api
+Wenn du die Skripte nutzt, entsteht automatisch diese übersichtliche Struktur:
+
+```text
+Musik/
+└── Miley Cyrus/                         <-- Künstlerordner
+    ├── Endless Summer Vacation/         <-- Albumordner (von looki.py)
+    │   ├── 001 - Flowers.mp3            <-- Mit ID3-Tags, Cover & eingebetteten Lyrics
+    │   ├── 001 - Flowers.LYRICS.txt     <-- Reiner Songtext (von tipsy.py)
+    │   ├── 001 - Flowers.lrc            <-- Zeitstempel-Lyrics (von tipsy.py)
+    │   └── booklet.pdf                  <-- CD-Booklet (von import_booklets.py)
+    └── _ki_wissen/                      <-- Wissensbasis für Chat & Kompass
+        ├── wikipedia_biography.txt      <-- Biografie (von fetch_artist_data.py)
+        ├── compass.json                 <-- Liebes-Kompass-Profil (von smiley.py)
+        ├── lyrics/                      <-- Top-Songtexte von Genius
+        │   └── Flowers.txt
+        └── interviews/                  <-- Transkribierte YouTube-Interviews
+            └── yt_xyz123_Interview.txt
 ```
 
-> **Hinweis zur Performance:** Falls du ohne dedizierte NVIDIA-GPU arbeitest, laufen Whisper (`tipsy.py`) und die HuggingFace-Embeddings (`smiley.py` / `arty.py`) auf der CPU – bei größeren Modellen wie `medium` oder sehr vielen Künstlern dauert die Verarbeitung entsprechend länger.
+## 🚀 4. Alle Module & Befehle im Detail
 
----
+### 1️⃣ `looki.py` – Alben aus YouTube-Playlists herunterladen
 
-## 3. Wichtige Konfiguration vor dem ersten Start
+Trage deine gewünschten Alben in die Datei `albums.csv` im Projektordner ein:
 
-Prüfe vor der ersten Ausführung kurz diese drei Stellen in den Skripten:
+```csv
+artist,album_name,year,url,genre
+"Metallica","Master of Puppets",1986,"https://youtube.com/playlist?list=...","Metal"
+"Bad Bunny","Un Verano Sin Ti",2022,"https://youtube.com/playlist?list=...","Reggaeton"
+```
 
-* **Musik-Basispfad (`looki.py` & `smiley.py`):** Beide Skripte zeigen standardmäßig auf `/home/andre/Musik`. Passe `music_base_dir` (in `looki.py`) und `MUSIC_BASE_DIR` (in `smiley.py`) an, falls deine Musiksammlung an einem anderen Ort liegt.
-* **Deno-Pfad (`looki.py`):** In `ydl_opts` ist `'deno': {'path': '/home/andre/.deno/bin/deno'}` hinterlegt – passe diesen Pfad an dein System an oder entferne den `js_runtimes`-Block, falls `deno` nicht genutzt wird.
-* **Genius API Key (`fetch_artist_data.py`):** Hinterlege deinen eigenen API-Key unter `GENIUS_API_KEY` (sollte der Standard-Key einmal ablaufen oder zurückgesetzt werden).
+Starte danach den Download:
 
----
+```bash
+python looki.py
+```
 
-## 4. Module & Usage im Detail
+*Bereits heruntergeladene Alben werden beim nächsten Durchlauf automatisch erkannt und übersprungen.*
 
-### 📥 `looki.py` – MP3-Album-Downloader & ID3-Tagger
-Liest eine `albums.csv` aus dem Projektverzeichnis, lädt komplette YouTube-Playlists als MP3s herunter, nummeriert Tracks (`001 - ...`), setzt vollständige ID3-Tags samt eingebettetem Cover und überspringt bereits heruntergeladene Alben intelligent.
+### 2️⃣ `import_booklets.py` – CD-Booklets (PDF) ergänzen
 
-* **CSV-Format (`albums.csv`):**
-  ```csv
-  artist,album_name,year,url,genre
-  "Metallica","Master of Puppets",1986,"https://youtube.com/playlist?list=...","Metal"
-  "Bad Bunny","Un Verano Sin Ti",2022,"https://youtube.com/playlist?list=...","Reggaeton"
-  ```
-* **Aufruf:**
-  ```bash
-  python looki.py
-  ```
-* **Output:** `Musik/<Künstler>/<Album>/001 - Songtitel.mp3`
+Durchsucht `archive.org` für jeden Künstler- und Albumordner in deinem Musikverzeichnis nach offiziellen PDF-Booklets und speichert sie als `booklet.pdf` direkt im jeweiligen Albumordner:
 
----
+```bash
+python import_booklets.py
+```
 
-### 🎙️ `tipsy.py` – Mehrsprachige Transkription, Lyrics & Übersetzung
-Erkennt Sprachen durch Multi-Point-Sampling sowie pro Segment (ideal für bilinguale Songs und Konzerte) mithilfe von Whisper, übersetzt optional per GoogleTranslator und bettet reine Lyrics als `USLT`-Tag direkt in MP3-Dateien ein.
+### 3️⃣ `tipsy.py` – Lyrics finden, transkribieren & übersetzen
 
-* **Aufruf:**
-  ```bash
-  python tipsy.py <datei_oder_ordner> [zielsprache] [modellgroesse]
-  ```
-* **Beispiele:**
-  ```bash
-  python tipsy.py song.mp3 en medium
-  python tipsy.py konzert.mp4 de
-  python tipsy.py ~/Musik/Künstler/Album/ es
-  ```
-* **Output:**
-  * Für Audio: `.LYRICS.txt`, `.lrc` (zeitstempel-synchronisiert) sowie eingebetteter MP3-`USLT`-Tag
-  * Für Video: `.<lang>.srt` (Untertitel) und `.TRANSCRIPT.txt`
+Verarbeitet einzelne Audio-/Videodateien oder rekursiv ganze Musikordner. Bei Audiodateien wird zuerst online auf **LRCLIB** nach synchronisierten Lyrics gesucht (inklusive Metadaten-Abgleich über **MusicBrainz**). Nur wenn online nichts existiert – oder bei Videos – startet das lokale **Whisper**-Modell.
 
----
+```bash
+# Syntax:
+python tipsy.py <datei_oder_ordner> [zielsprache] [whisper_modell] [--force-whisper]
 
-### 💬 `arty.py` – Lokaler RAG-Chatbot mit dem Künstler
-Der Haupt-Orchestrator für den Künstler-Chat. Prüft, ob `<Künstler>/_ki_wissen` bereits Textdaten enthält. Falls nicht, startet er automatisch die Datensammlung und öffnet danach eine interaktive Chat-Session mit einem lokalen LLM (`llama3.2:3b`) in der Ich-Perspektive des Künstlers.
+# Beispiele:
+python tipsy.py song.mp3                          # Online-Lyrics / Whisper ohne Übersetzung
+python tipsy.py song.mp3 en medium               # Mit Übersetzung ins Englische
+python tipsy.py konzert.mp4 de                   # Video transkribieren & ins Deutsche übersetzen (.srt + .TXT)
+python tipsy.py /home/dein_name/Musik/ es        # Ganzen Musikordner verarbeiten & ins Spanische übersetzen
+python tipsy.py song.mp3 en medium --force-whisper  # Online-Datenbank überspringen & Whisper erzwingen
+```
 
-* **Aufruf:**
-  ```bash
-  python arty.py ~/Musik/Miley\ Cyrus/
-  ```
-* **Zugehörige Submodule (können auch standalone gestartet werden):**
-  * **`fetch_artist_data.py`**: Lädt bis zu 30 Top-Lyrics (Genius), die englische Wikipedia-Biografie und bis zu 5 YouTube-Interviews. Fehlen bei einem Video Text-Untertitel, wird automatisch `tipsy.py` für die lokale Audio-Transkription & Übersetzung ausgelöst.
-    ```bash
-    python fetch_artist_data.py ~/Musik/Miley\ Cyrus/
-    ```
-  * **`artist_chat.py`**: Indiziert alle `.txt`-Dateien in `_ki_wissen` mittels `BAAI/bge-small-en-v1.5`, lädt benötigte NLTK-Daten nach und startet die Konversation (`exit` zum Beenden).
-    ```bash
-    python artist_chat.py ~/Musik/Miley\ Cyrus/
-    ```
+### 4️⃣ `fetch_artist_data.py` – Wissensbasis (`_ki_wissen`) aufbauen
 
-> **Eigene Materialien ergänzen:** Du kannst jederzeit eigene `.txt`-Dateien (UTF-8), Fan-Notizen oder weitere Interviews in `~/Musik/<Künstler>/_ki_wissen/` (oder Unterordner) legen – sie werden beim nächsten Start automatisch mitindiziert.
+Lädt für einen Künstlerordner bis zu 30 Songtexte (Genius), die englische Wikipedia-Biografie sowie bis zu 5 YouTube-Interviews herunter. Hat ein Interview keine Text-Untertitel, nutzt das Skript automatisch `tipsy.py` (Whisper), um die Audiospur lokal zu transkribieren und ins Englische zu übersetzen.
 
----
+```bash
+# Wichtig: Als Argument wird der Pfad zum Künstlerordner übergeben!
+python fetch_artist_data.py "/home/dein_name/Musik/Miley Cyrus"
+```
 
-### 🕸️ `smiley.py` – Philosophie- & Ähnlichkeits-Netzwerk (Gephi)
-Scannt alle Künstlerordner in deinem Musikverzeichnis, die einen `_ki_wissen`-Ordner besitzen. Extrahiert per Ollama einen philosophischen Archetyp, die Grundhaltung (`stance_axis`) sowie Top-Themen, speichert die Ergebnisse inkrementell in einem Cache und berechnet über Kosinus-Ähnlichkeit (`BAAI/bge-small-en-v1.5`) und gemeinsame Themen Verknüpfungen zwischen deinen Künstlern.
+### 5️⃣ `artist_chat.py` (ARTY) – Direkt mit dem Künstler chatten
 
-* **Aufruf:**
-  ```bash
-  python smiley.py
-  ```
-* **Output:**
-  * `artist_philosophies_cache.json` (inkrementeller Zwischenspeicher)
-  * `music_philosophers_map.gexf` (Netzwerk-Datei zum direkten Öffnen und Visualisieren in **Gephi**)
+Liest alle Texte aus `<Künstler>/_ki_wissen/` ein, erstellt einen lokalen Vektor-Index (`BAAI/bge-small-en-v1.5`) und verbindet sich mit **Ollama** (`llama3.2:3b`). Du kannst nun Fragen zu Songs, Interviews oder der Biografie stellen – der Künstler antwortet in der Ich-Perspektive.
 
----
+```bash
+# Voraussetzung: 'ollama serve' läuft im Hintergrund
+python artist_chat.py "/home/dein_name/Musik/Miley Cyrus"
+```
 
-## 5. Typischer Praxis-Ablauf
+*(Beenden des Chats mit `exit`, `quit` oder `q`.)*
 
-1. **Musik holen:** Alben in `albums.csv` eintragen und `python looki.py` starten.
-2. **Lyrics einbetten:** `python tipsy.py ~/Musik/Künstler/Album/ en` über die neuen Tracks laufen lassen.
-3. **Mit dem Künstler sprechen:** `python arty.py ~/Musik/Künstler/` aufrufen – beim ersten Start wird `_ki_wissen` automatisch befüllt, danach startet der Chat sofort.
-4. **Verbindungen entdecken:** Sobald mindestens 2 Künstler über `_ki_wissen` verfügen, `python smiley.py` ausführen und `music_philosophers_map.gexf` in **Gephi** erkunden.
+### 6️⃣ `smiley.py` – Der „Love-Compass“ & Gephi-Netzwerk
+
+`smiley.py` untersucht die Wissensbasen all deiner Künstler unter einer philosophischen Leitfrage: *Wie gehen Popsongs mit der Desillusionierung von Liebe um?*
+Jeder Künstler wird auf der Hauptachse **`love_compass`** eingeordnet (**`Idolatrie`**, **`Glaube`** oder **`Entzug`**) sowie nach Facetten wie `ex_stance`, `conflict_style` und kontrollierten `ethical_practices` profiliert.
+
+```bash
+# Alle Künstler mit _ki_wissen analysieren & Gephi-Graph + CSV bauen:
+python smiley.py
+
+# Nur einen bestimmten Künstler analysieren:
+python smiley.py --artist "Robbie Williams"
+
+# Einen einzelnen Song isoliert testen (ohne Künstler-Durchschnitt):
+python smiley.py --song "Angels" --artist "Robbie Williams"
+
+# Nur den aktuellen Zwischenstand im Terminal anzeigen:
+python smiley.py --report
+
+# Gesamt-Cache aus den einzelnen compass.json-Dateien neu zusammenbauen:
+python smiley.py --rebuild
+```
+
+**Erzeugte Dateien:**
+
+* `<Künstler>/_ki_wissen/compass.json` – Das dauerhafte Profil direkt beim Künstler.
+
+* `relationship_compass_map.gexf` – Netzwerkdatei zum Öffnen und Visualisieren in [**Gephi**](https://gephi.org/) (Knoten = Künstler, Kanten = geteilte Praktiken, gleicher Kompass, thematische Nähe oder ethischer Kontrast).
+
+* `artist_compass.csv` – Übersichtliche Tabelle für Excel, LibreOffice oder SQLite.
+
+* `review_queue.json` – Künstler mit niedriger/mittlerer Konfidenz zur manuellen Prüfung.
+
+## ❓ Häufige Stolpersteine (Troubleshooting)
+
+* **`Connection refused` bei `artist_chat.py` oder `smiley.py`:** Ollama läuft noch nicht im Hintergrund. Öffne ein zweites Terminal und starte `ollama serve`.
+
+* **`HTTP Error 403` bei `looki.py`:** YouTube blockiert vereinzelt Downloads ohne Anmeldung. Stelle sicher, dass `yt-dlp` aktuell ist (`pip install -U yt-dlp`).
+
+* **Langsame Verarbeitung bei `tipsy.py` oder `smiley.py`:** Ohne NVIDIA-Grafikkarte (CUDA) laufen Whisper und die lokalen Embeddings auf dem Prozessor (CPU). Das funktioniert problemlos, braucht bei vielen Alben oder dem `medium`-Modell aber etwas Geduld.
+
+* **Künstler wird von `smiley.py` nicht gefunden:** Prüfe, ob im Künstlerordner bereits der Unterordner `_ki_wissen` existiert (wird durch `fetch_artist_data.py` angelegt).
+
+## 💖 Credits & Widmungen
+
+© 2026 **André Renis**
+
+* **`looki.py`** – *Dedicated to Young Miko, her saying "looki" 🎵*
+
+* **`tipsy.py`** – *Dedicated to Nicki Nicole Music 🎤 – ¡Viva la música sin fronteras! 🌎*
+
+* **`arty.py`** – *Dedicated to Ariana Grande ✨*
+
+* **`smiley.py`** – *Dedicated to works of Miley Cyrus 💖*
