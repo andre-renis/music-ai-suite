@@ -12,15 +12,13 @@ Alle Skripte arbeiten auf derselben, sauberen Ordnerstruktur (`Musik/<Künstler>
 
 1. **`looki.py` (Musik-Downloader & Tagger):** Liest eine `albums.csv`, lädt komplette YouTube-Playlists als MP3s herunter, nummeriert Tracks (`001 - ...`) und bettet vollständige ID3-Tags samt Cover-Art ein.
 
-2. **`import_booklets.py` (Booklet-Finder):** Durchsucht das Internet Archive (`archive.org`) automatisch nach passenden digitalen CD-Booklets (`booklet.pdf`) für alle Alben in deiner Sammlung.
+2. **`tipsy.py` (Lyrics-Lookup, Whisper-Transkription & Übersetzung):** Prüft bei Audio-Dateien zuerst blitzschnell Online-Datenbanken (**LRCLIB** + **MusicBrainz**). Falls dort nichts liegt (oder bei Konzert-Videos), transkribiert es lokal per **OpenAI Whisper**, erkennt Sprachwechsel pro Zeile, übersetzt optional und bettet die Lyrics direkt in die MP3-Datei (`USLT`-Tag) ein.
 
-3. **`tipsy.py` (Lyrics-Lookup, Whisper-Transkription & Übersetzung):** Prüft bei Audio-Dateien zuerst blitzschnell Online-Datenbanken (**LRCLIB** + **MusicBrainz**). Falls dort nichts liegt (oder bei Konzert-Videos), transkribiert es lokal per **OpenAI Whisper**, erkennt Sprachwechsel pro Zeile, übersetzt optional und bettet die Lyrics direkt in die MP3-Datei (`USLT`-Tag) ein.
+3. **`fetch_artist_data.py` (Wissens-Sammler):** Baut den Ordner `<Künstler>/_ki_wissen/` auf. Es lädt Top-Songtexte von **Genius**, die Biografie von **Wikipedia** sowie **YouTube-Interviews** (inklusive automatischem `tipsy.py`-Whisper-Fallback, falls ein Interview keine Text-Untertitel hat).
 
-4. **`fetch_artist_data.py` (Wissens-Sammler):** Baut den Ordner `<Künstler>/_ki_wissen/` auf. Es lädt Top-Songtexte von **Genius**, die Biografie von **Wikipedia** sowie **YouTube-Interviews** (inklusive automatischem `tipsy.py`-Whisper-Fallback, falls ein Interview keine Text-Untertitel hat).
+4. **`artist_chat.py` / `arty.py` (Künstler-Chatbot):** Indiziert das gesammelte Wissen aus `_ki_wissen/` lokal und lässt dich per **Ollama** (`llama3.2:3b`) im Terminal direkt in der Ich-Perspektive mit dem Künstler chatten.
 
-5. **`artist_chat.py` / `arty.py` (Künstler-Chatbot):** Indiziert das gesammelte Wissen aus `_ki_wissen/` lokal und lässt dich per **Ollama** (`llama3.2:3b`) im Terminal direkt in der Ich-Perspektive mit dem Künstler chatten.
-
-6. **`smiley.py` (Love-Compass & Gephi-Netzwerk):** Analysiert die Texte deiner Künstler als Moralphilosoph der Liebe (`Idolatrie` – `Glaube` – `Entzug`), speichert ein Profil (`compass.json`) pro Künstler und exportiert sowohl eine CSV-Tabelle als auch ein fertig verknüpftes Netzwerk (`relationship_compass_map.gexf`) für **Gephi**.
+5. **`smiley.py` (Love-Compass & Gephi-Netzwerk):** Analysiert die Texte deiner Künstler als Moralphilosoph der Liebe (`Idolatrie` – `Glaube` – `Entzug`), speichert ein Profil (`compass.json`) pro Künstler und exportiert sowohl eine CSV-Tabelle als auch ein fertig verknüpftes Netzwerk (`relationship_compass_map.gexf`) für **Gephi**.
 
 ## 🛠️ 1. Schritt-für-Schritt-Installation (Für Einsteiger)
 
@@ -93,7 +91,7 @@ Eine virtuelle Umgebung (`venv`) sorgt dafür, dass alle Python-Pakete sauber in
    ```bash
    pip install --upgrade pip
    
-   # 1. Für Downloader, Booklet-Import & Transkription (looki, import_booklets, tipsy)
+   # 1. Für Downloader & Transkription (looki, tipsy)
    pip install yt-dlp mutagen requests openai-whisper deep-translator langdetect musicbrainzngs
    
    # 2. Für Wissens-Sammler, Künstler-Chat & Liebes-Kompass (fetch_artist_data, artist_chat, smiley)
@@ -111,9 +109,25 @@ Da die Skripte ursprünglich auf einem Linux-System entwickelt wurden, stehen an
 | **`looki.py`** | `music_base_dir` (ca. Zeile 114) | `"/home/andre/Musik/"` | Dein gewünschter Zielordner für Musik (z. B. `"/home/DEIN_NAME/Musik/"` oder `"C:/Users/DEIN_NAME/Music/"`). | 
 | **`looki.py`** | `js_runtimes` -> `deno` (ca. Zeile 221) | `'/home/andre/.deno/bin/deno'` | Falls du kein `deno` installiert hast, **lösche** den Block `'js_runtimes': { ... },` einfach aus `ydl_opts` oder passe den Pfad an. | 
 | **`looki.py`** | Zeile 1 (Shebang) | `#!/home/andre/repositories/...` | Kein Problem beim Aufruf über `python looki.py`. Wenn du `./looki.py` direkt ausführst, durch `#!/usr/bin/env python3` ersetzen. | 
-| **`import_booklets.py`** | `music_base_dir` (Zeile 4) | `"/home/andre/Music"` | Auf denselben Musikordner wie in `looki.py` setzen (Achtung: Schreibweise `Musik` vs. `Music` angleichen!). | 
 | **`smiley.py`** | `MUSIC_BASE_DIR` (ca. Zeile 178) | `Path("/home/andre/Musik")` | Ebenfalls auf deinen einheitlichen Musikordner anpassen. | 
-| **`fetch_artist_data.py`** | `GENIUS_API_KEY` (Zeile 27) | *(Hinterlegter Key)* | Falls das Rate-Limit erreicht wird, hole dir kostenlos unter [genius.com/api-clients](https://genius.com/api-clients) einen eigenen Client Access Token und trage ihn hier ein. | 
+
+Für Songtexte von Genius benötigt `fetch_artist_data.py` einen API-Key. Hinterlege ihn
+nicht im Code und nicht in diesem Repository, sondern nur in der Umgebungsvariable
+`GENIUS_API_KEY`:
+
+```bash
+export GENIUS_API_KEY="dein_neuer_genius_token"
+```
+
+In Windows PowerShell:
+
+```powershell
+$env:GENIUS_API_KEY = "dein_neuer_genius_token"
+```
+
+Einen eigenen Client Access Token erhältst du unter
+[genius.com/api-clients](https://genius.com/api-clients). Wenn der Key fehlt, werden
+Genius-Texte übersprungen; die übrigen Künstlerdaten können weiterhin geladen werden.
 
 ## 📂 3. So sieht deine Ordnerstruktur aus
 
@@ -126,7 +140,6 @@ Musik/
     │   ├── 001 - Flowers.mp3            <-- Mit ID3-Tags, Cover & eingebetteten Lyrics
     │   ├── 001 - Flowers.LYRICS.txt     <-- Reiner Songtext (von tipsy.py)
     │   ├── 001 - Flowers.lrc            <-- Zeitstempel-Lyrics (von tipsy.py)
-    │   └── booklet.pdf                  <-- CD-Booklet (von import_booklets.py)
     └── _ki_wissen/                      <-- Wissensbasis für Chat & Kompass
         ├── wikipedia_biography.txt      <-- Biografie (von fetch_artist_data.py)
         ├── compass.json                 <-- Liebes-Kompass-Profil (von smiley.py)
@@ -156,15 +169,7 @@ python looki.py
 
 *Bereits heruntergeladene Alben werden beim nächsten Durchlauf automatisch erkannt und übersprungen.*
 
-### 2️⃣ `import_booklets.py` – CD-Booklets (PDF) ergänzen
-
-Durchsucht `archive.org` für jeden Künstler- und Albumordner in deinem Musikverzeichnis nach offiziellen PDF-Booklets und speichert sie als `booklet.pdf` direkt im jeweiligen Albumordner:
-
-```bash
-python import_booklets.py
-```
-
-### 3️⃣ `tipsy.py` – Lyrics finden, transkribieren & übersetzen
+### 2️⃣ `tipsy.py` – Lyrics finden, transkribieren & übersetzen
 
 Verarbeitet einzelne Audio-/Videodateien oder rekursiv ganze Musikordner. Bei Audiodateien wird zuerst online auf **LRCLIB** nach synchronisierten Lyrics gesucht (inklusive Metadaten-Abgleich über **MusicBrainz**). Nur wenn online nichts existiert – oder bei Videos – startet das lokale **Whisper**-Modell.
 
@@ -180,7 +185,7 @@ python tipsy.py /home/dein_name/Musik/ es        # Ganzen Musikordner verarbeite
 python tipsy.py song.mp3 en medium --force-whisper  # Online-Datenbank überspringen & Whisper erzwingen
 ```
 
-### 4️⃣ `fetch_artist_data.py` – Wissensbasis (`_ki_wissen`) aufbauen
+### 3️⃣ `fetch_artist_data.py` – Wissensbasis (`_ki_wissen`) aufbauen
 
 Lädt für einen Künstlerordner bis zu 30 Songtexte (Genius), die englische Wikipedia-Biografie sowie bis zu 5 YouTube-Interviews herunter. Hat ein Interview keine Text-Untertitel, nutzt das Skript automatisch `tipsy.py` (Whisper), um die Audiospur lokal zu transkribieren und ins Englische zu übersetzen.
 
@@ -189,7 +194,7 @@ Lädt für einen Künstlerordner bis zu 30 Songtexte (Genius), die englische Wik
 python fetch_artist_data.py "/home/dein_name/Musik/Miley Cyrus"
 ```
 
-### 5️⃣ `artist_chat.py` (ARTY) – Direkt mit dem Künstler chatten
+### 4️⃣ `artist_chat.py` (ARTY) – Direkt mit dem Künstler chatten
 
 Liest alle Texte aus `<Künstler>/_ki_wissen/` ein, erstellt einen lokalen Vektor-Index (`BAAI/bge-small-en-v1.5`) und verbindet sich mit **Ollama** (`llama3.2:3b`). Du kannst nun Fragen zu Songs, Interviews oder der Biografie stellen – der Künstler antwortet in der Ich-Perspektive.
 
@@ -200,7 +205,7 @@ python artist_chat.py "/home/dein_name/Musik/Miley Cyrus"
 
 *(Beenden des Chats mit `exit`, `quit` oder `q`.)*
 
-### 6️⃣ `smiley.py` – Der „Love-Compass“ & Gephi-Netzwerk
+### 5️⃣ `smiley.py` – Der „Love-Compass“ & Gephi-Netzwerk
 
 `smiley.py` untersucht die Wissensbasen all deiner Künstler unter einer philosophischen Leitfrage: *Wie gehen Popsongs mit der Desillusionierung von Liebe um?*
 Jeder Künstler wird auf der Hauptachse **`love_compass`** eingeordnet (**`Idolatrie`**, **`Glaube`** oder **`Entzug`**) sowie nach Facetten wie `ex_stance`, `conflict_style` und kontrollierten `ethical_practices` profiliert.

@@ -1,17 +1,20 @@
 #!/home/andre/repositories/import_music/.venv/bin/python
-import csv
-import os
-import subprocess
-import yt_dlp
-import sys
-import shutil
 import argparse
-import tempfile
+import csv
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import unicodedata
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 from mutagen.easyid3 import EasyID3
-from mutagen.id3 import ID3, TRCK, TCON, TIT2, TPE1, TALB, TDRC, APIC
-from mutagen.mp3 import MP3
-import requests
-from io import BytesIO
+from mutagen.id3 import ID3, SYLT, TRCK, TCON, TIT2, TPE1, TALB, TDRC, APIC, USLT
+import yt_dlp
 
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
@@ -29,284 +32,603 @@ Features:
 - 📥 CSV-gesteuerter Batch-Download von YouTube-Playlists
 - 🏗️ Automatische Ordnerstruktur: Music/Künstler/Album/
 - 🏷️ Vollständiges ID3-Tagging (Titel, Künstler, Album, Jahr, Genre, Tracknummer)
+- 🎤 Automatische LRC-Lyrics-Suche und Einbettung in MP3 (USLT / SYLT)
 - 🖼️ Automatische Thumbnail-Einbettung als Album-Cover
+- ⚙️ Automatische JS-Runtime-Erkennung für yt-dlp
 - 🔍 Intelligente Überspringung bereits heruntergeladener Alben
 - 🧹 Automatische Bereinigung von temporären Dateien
 - 📊 Fortschrittsanzeige für Downloads
-
-CSV-Format:
------------
-Erstelle eine Datei 'albums.csv' im Skript-Verzeichnis mit folgenden Spalten:
-
-artist,album_name,year,url,genre
-"Künstler Name","Album Titel",2024,"https://youtube.com/playlist...","Genre"
-
-Beispiel:
----------
-artist,album_name,year,url,genre
-"Metallica","Master of Puppets",1986,"https://youtube.com/playlist?list=...","Metal"
-"Bad Bunny","Un Verano Sin Ti",2022,"https://youtube.com/playlist?list=...","Reggaeton"
-
-Usage:
-------
-python looki.py
-
-Optionale Argumente:
--------------------
-Keine - das Skript verwendet die festgelegten Pfade:
-- CSV-Datei: ./albums.csv (im Skript-Verzeichnis)
-- Musik-Ziel: /home/andre/Music/ (konfigurierbar)
-
-Output-Struktur:
-----------------
-/home/andre/Music/
-├── Künstler Name/
-│   ├── Album Titel/
-│   │   ├── 001 - Song Titel 1.mp3
-│   │   ├── 002 - Song Titel 2.mp3
-│   │   └── ... (mit vollständigen ID3-Tags)
-│   └── Nächstes Album/
-├── Nächster Künstler/
-│   └── ...
-
-ID3-Tags (vollständig):
-------------------------
-Jede MP3-Datei erhält folgende Tags:
-- TIT2: Songtitel (aus Dateiname)
-- TPE1: Künstler (aus CSV)
-- TALB: Album (aus CSV)
-- TDRC: Jahr (aus CSV)
-- TCON: Genre (aus CSV)
-- TRCK: Tracknummer/Gesamttracks (aus Playlist-Reihenfolge)
-- APIC: Album-Cover (aus YouTube-Thumbnail)
-
-Abhängigkeiten:
---------------
-- Python 3.6+
-- yt-dlp (YouTube-Download mit Playlist-Support)
-- mutagen (ID3-Tagging)
-- requests (für Thumbnails, optional)
-- ffmpeg (für Audiokonvertierung, muss systemweit installiert sein)
-
-Installation:
--------------
-pip install yt-dlp mutagen requests
-sudo apt install ffmpeg  # Für Ubuntu/Debian
-# oder
-brew install ffmpeg      # Für macOS
-
-Features im Detail:
--------------------
-✓ Intelligentes Überspringen: Bereits vollständig heruntergeladene Alben
-  werden automatisch erkannt und übersprungen
-✓ Fortsetzbar: Partielle Downloads werden erkannt und bereinigt
-✓ Track-Nummerierung: Automatische 3-stellige Nummerierung (001, 002, ...)
-✓ Cover-Art: YouTube-Thumbnails werden automatisch eingebettet
-✓ Fehlertoleranz: Bei Fehlern wird mit nächstem Album fortgefahren
-
-Hinweise:
----------
-- Stelle sicher, dass ffmpeg systemweit installiert ist für MP3-Konvertierung
-- Bei HTTP 403-Fehlern: Cookies aus Browser exportieren und einbinden
-- Die CSV muss UTF-8-kodiert sein (für Sonderzeichen)
-- Leerzeichen in Künstler-/Albumnamen sind erlaubt
-
-Credits:
---------
-© 2026 André Renis / DeepSeek
-
-Dedicated to artist Young Miko, her saying "looki" 🎵
-looki around the corner!
-
-
-Changelog:
-----------
-v1.0 - 2026-02-26
-- Initial release
-- CSV-Parsing mit Batch-Verarbeitung
-- YouTube-Playlist Download mit yt-dlp
-- Vollständiges ID3-Tagging inkl. Cover-Art
-- Intelligente Ordnerstruktur und Duplikatserkennung
-
 """
 
 # =============================================================================
 # CONFIGURATION
 # =============================================================================
 
-# Where to store the mp3 files 
 music_base_dir = "/home/andre/Musik/"
 csv_file_path = "albums.csv"  # CSV file in same directory as script
+DEFAULT_OLLAMA_MODEL = os.environ.get("LOOKI_OLLAMA_MODEL", "llama3.2:3b")
+OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
 
-# CSV columns: artist,album_name,year,url,genre
+
+def load_youtube_api_key(env=None, default_path=None):
+    """Load the YouTube API key from the environment or a private local file."""
+    settings = os.environ if env is None else env
+    environment_key = settings.get("YOUTUBE_API_KEY", "").strip()
+    if environment_key:
+        return environment_key
+
+    default_key_path = default_path or os.path.expanduser(
+        "~/.config/looki/youtube_api_key"
+    )
+    key_path = os.path.expanduser(
+        settings.get("YOUTUBE_API_KEY_FILE", default_key_path)
+    )
+    try:
+        with open(key_path, "r", encoding="utf-8") as key_file:
+            api_key = key_file.read().strip()
+    except FileNotFoundError:
+        if "YOUTUBE_API_KEY_FILE" in settings:
+            print(
+                f"⚠️  YouTube API key file not found: {key_path}",
+                file=sys.stderr,
+            )
+        return ""
+    except OSError as error:
+        print(f"⚠️  Could not read YouTube API key file {key_path}: {error}", file=sys.stderr)
+        return ""
+
+    if os.name == "posix":
+        try:
+            permissions = stat.S_IMODE(os.stat(key_path).st_mode)
+            if permissions & 0o077:
+                print(
+                    f"⚠️  YouTube API key file is accessible to other users: {key_path}. "
+                    f"Run: chmod 600 {key_path}",
+                    file=sys.stderr,
+                )
+        except OSError as error:
+            print(
+                f"⚠️  Could not check permissions on YouTube API key file "
+                f"{key_path}: {error}",
+                file=sys.stderr,
+            )
+
+    return api_key
+
+
+YOUTUBE_API_KEY = load_youtube_api_key()
+
+# Preferred subtitle languages for lyrics lookup (manual captions/subtitles)
+# Set to None or ['.*'] to try any available manual subtitle language.
+LYRIC_LANGS = ["en", "es", "de", "pt", "fr", ".*"]
+
+# Set True if you also want fallback to auto-generated captions (can be noisy)
+INCLUDE_AUTO_CAPTIONS = False
+
+# Keep .lrc files alongside .mp3 files after embedding?
+KEEP_LRC_FILES = False
 
 # =============================================================================
-# HELPER FUNCTIONS
+# JS RUNTIME & LYRICS HELPERS
 # =============================================================================
+
+def detect_js_runtimes():
+    """Detect available JS runtimes (deno / node) for yt-dlp."""
+    runtimes = {}
+
+    deno_candidates = [
+        "/home/andre/.deno/bin/deno",
+        shutil.which("deno"),
+    ]
+    for path in deno_candidates:
+        if path and os.path.isfile(path) and os.access(path, os.X_OK):
+            runtimes["deno"] = {"path": path}
+            break
+
+    node_path = shutil.which("node")
+    if node_path:
+        runtimes["node"] = {"path": node_path}
+
+    return runtimes
+
+
+def parse_lrc_content(lrc_text):
+    """
+    Parse LRC text into:
+      - plain_lyrics: clean lyrics text (with or without timestamps)
+      - synced_entries: list of (text, timestamp_ms) tuples for ID3 SYLT
+    """
+    timestamp_pattern = re.compile(r"\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]")
+    meta_tag_pattern = re.compile(r"^\[(?:ti|ar|al|by|offset|re|ve|length):.*?\]$", re.IGNORECASE)
+
+    synced_entries = []
+    plain_lines = []
+
+    for raw_line in lrc_text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        if meta_tag_pattern.match(line):
+            continue
+
+        matches = list(timestamp_pattern.finditer(line))
+        text_only = timestamp_pattern.sub("", line).strip()
+
+        if matches:
+            for m in matches:
+                minutes = int(m.group(1))
+                seconds = int(m.group(2))
+                frac_str = m.group(3) or "0"
+                # Normalize fractional seconds to milliseconds
+                ms = int(frac_str.ljust(3, "0")[:3])
+                total_ms = (minutes * 60 + seconds) * 1000 + ms
+                if text_only:
+                    synced_entries.append((text_only, total_ms))
+            if text_only:
+                plain_lines.append(text_only)
+        else:
+            plain_lines.append(line)
+
+    synced_entries.sort(key=lambda item: item[1])
+    plain_lyrics = "\n".join(plain_lines).strip()
+    return plain_lyrics, synced_entries
+
+
+def find_matching_lrc(mp3_path, download_folder):
+    """Find an .lrc file matching the MP3 filename stem in download_folder."""
+    base_name = os.path.splitext(os.path.basename(mp3_path))[0]
+    candidates = []
+
+    for fname in os.listdir(download_folder):
+        if not fname.lower().endswith(".lrc"):
+            continue
+        full_path = os.path.join(download_folder, fname)
+        stem = os.path.splitext(fname)[0]
+        if stem == base_name or stem.startswith(base_name + "."):
+            candidates.append(full_path)
+
+    return sorted(candidates)[0] if candidates else None
+
+
+def cleanup_lrc_files(download_folder):
+    """Remove any leftover .lrc files in download_folder."""
+    for fname in os.listdir(download_folder):
+        if fname.lower().endswith(".lrc"):
+            try:
+                os.remove(os.path.join(download_folder, fname))
+            except OSError:
+                pass
+
+
+# =============================================================================
+# CORE FUNCTIONS
+# =============================================================================
+
+def requested_album_count(query):
+    """Return an explicit or singular requested result count, if present."""
+    count_patterns = (
+        r"\b(?:top|best|first|last)\s*[-:]?\s*(\d+)\b",
+        r"\b(\d+)\s+(?:top|best)?\s*(?:albums?|recordings?)\b",
+    )
+    for pattern in count_patterns:
+        match = re.search(pattern, query, re.IGNORECASE)
+        if match:
+            return int(match.group(1))
+
+    if re.search(
+        r"\b(?:best|top|favorite|favourite)\s+(?:recording|album)\b",
+        query,
+        re.IGNORECASE,
+    ):
+        return 1
+    if re.search(r"\bone\s+(?:album|recording)\b", query, re.IGNORECASE):
+        return 1
+    return None
+
+
+def request_album_suggestions(query, model=DEFAULT_OLLAMA_MODEL, ollama_host=OLLAMA_HOST):
+    """Ask the local Ollama model for album candidates as JSON."""
+    count = requested_album_count(query)
+    if count is None:
+        count_instruction = "Return up to 5 suggestions."
+    else:
+        count_instruction = f"Return exactly {count} suggestion(s)."
+    prompt = (
+        "Suggest real, commercially released music albums that match this request. "
+        "For classical works or 'best recordings', choose actual recordings and include "
+        "the main performer or ensemble in artist. Do not invent release years or genres; "
+        "use an empty string when uncertain. Respect the requested number of results: "
+        f"{count_instruction} Return only a JSON array of objects with "
+        "the keys artist, album_name, year, and genre. Do not provide URLs.\n\n"
+        f"Request: {query}"
+    )
+    payload = {
+        "model": model,
+        "stream": False,
+        "format": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "artist": {"type": "string"},
+                    "album_name": {"type": "string"},
+                    "year": {"type": "string"},
+                    "genre": {"type": "string"},
+                },
+                "required": ["artist", "album_name", "year", "genre"],
+                "additionalProperties": False,
+            },
+        },
+        "messages": [{"role": "user", "content": prompt}],
+        "options": {"temperature": 0.2},
+    }
+    request = Request(
+        f"{ollama_host}/api/chat",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+    )
+
+    try:
+        with urlopen(request, timeout=180) as response:
+            response_data = json.loads(response.read().decode("utf-8"))
+    except HTTPError as error:
+        detail = error.read().decode("utf-8", errors="replace").strip()
+        raise RuntimeError(
+            f"Ollama returned HTTP {error.code}: {detail or error.reason}"
+        ) from error
+    except URLError as error:
+        raise RuntimeError(
+            f"Could not connect to Ollama at {ollama_host}: {error.reason}. "
+            "Start Ollama and confirm the host is correct."
+        ) from error
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise RuntimeError(f"Ollama returned an invalid response: {error}") from error
+
+    if not isinstance(response_data, dict):
+        raise RuntimeError("Ollama returned an invalid response object.")
+
+    try:
+        content = response_data["message"]["content"]
+        suggestions = json.loads(content)
+    except (KeyError, TypeError, json.JSONDecodeError) as error:
+        raise RuntimeError("Ollama did not return the requested JSON album list.") from error
+
+    if isinstance(suggestions, dict):
+        if "artist" in suggestions and "album_name" in suggestions:
+            suggestions = [suggestions]
+        else:
+            suggestions = suggestions.get("albums")
+    if not isinstance(suggestions, list) or not suggestions:
+        raise RuntimeError("Ollama returned no album suggestions.")
+
+    if count is not None:
+        suggestions = suggestions[:count]
+
+    albums = []
+    for index, suggestion in enumerate(suggestions, 1):
+        if not isinstance(suggestion, dict):
+            raise RuntimeError(f"Ollama album suggestion {index} is not an object.")
+
+        artist = str(suggestion.get("artist") or "").strip()
+        album_name = str(suggestion.get("album_name") or "").strip()
+        if not artist or not album_name:
+            raise RuntimeError(
+                f"Ollama album suggestion {index} is missing artist or album_name."
+            )
+
+        year = str(suggestion.get("year") or "").strip()
+        if not re.fullmatch(r"\d{4}", year):
+            year = ""
+        genre = str(suggestion.get("genre") or "").strip()
+        albums.append({
+            "artist": artist,
+            "album_name": album_name,
+            "year": year,
+            "url": "",
+            "genre": genre,
+        })
+
+    return albums
+
+
+def _normalized_words(text):
+    """Return accent-insensitive words for conservative playlist title matching."""
+    normalized = unicodedata.normalize("NFKD", text)
+    ascii_text = normalized.encode("ascii", "ignore").decode("ascii").lower()
+    return set(re.findall(r"[a-z0-9]+", ascii_text))
+
+
+def find_youtube_playlist(artist, album_name, api_key=YOUTUBE_API_KEY):
+    """Return a playlist URL only when its title strongly matches the album."""
+    if not api_key:
+        return ""
+
+    params = urlencode({
+        "part": "snippet",
+        "type": "playlist",
+        "maxResults": 5,
+        "q": f"{artist} {album_name} full album",
+        "key": api_key,
+    })
+    request = Request(
+        f"https://www.googleapis.com/youtube/v3/search?{params}",
+        headers={"Accept": "application/json"},
+    )
+    try:
+        with urlopen(request, timeout=20) as response:
+            search_data = json.loads(response.read().decode("utf-8"))
+    except HTTPError as error:
+        detail = error.read().decode("utf-8", errors="replace").strip()
+        raise RuntimeError(
+            f"YouTube playlist search returned HTTP {error.code}: "
+            f"{detail or error.reason}"
+        ) from error
+    except URLError as error:
+        raise RuntimeError(f"YouTube playlist search failed: {error.reason}") from error
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise RuntimeError(f"YouTube returned an invalid search response: {error}") from error
+
+    if not isinstance(search_data, dict):
+        raise RuntimeError("YouTube returned an invalid playlist search result.")
+    items = search_data.get("items", [])
+    if not isinstance(items, list):
+        raise RuntimeError("YouTube returned an invalid playlist search result.")
+
+    artist_words = _normalized_words(artist)
+    album_words = _normalized_words(album_name)
+    candidates = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        item_id = item.get("id")
+        snippet = item.get("snippet")
+        if not isinstance(item_id, dict) or not isinstance(snippet, dict):
+            continue
+        playlist_id = item_id.get("playlistId")
+        title = snippet.get("title", "")
+        if not playlist_id or not title:
+            continue
+
+        title_words = _normalized_words(title)
+        album_match = len(album_words & title_words) / max(len(album_words), 1)
+        artist_match = len(artist_words & title_words) / max(len(artist_words), 1)
+        if album_match >= 0.8 and artist_match >= 0.5:
+            score = album_match * 0.75 + artist_match * 0.25
+            candidates.append((
+                score,
+                f"https://www.youtube.com/playlist?list={playlist_id}",
+                title,
+            ))
+
+    candidates.sort(key=lambda candidate: candidate[0], reverse=True)
+    if not candidates:
+        return ""
+
+    print(f"   Playlist match: {candidates[0][2]}")
+    return candidates[0][1]
+
+
+def generate_album_csv(query, output_path, model=DEFAULT_OLLAMA_MODEL):
+    """Generate a reviewable albums CSV without overwriting the download list by default."""
+    albums = request_album_suggestions(query, model=model)
+    for album in albums:
+        album["url"] = ""
+
+    if YOUTUBE_API_KEY:
+        for album in albums:
+            try:
+                album["url"] = find_youtube_playlist(
+                    album["artist"], album["album_name"]
+                )
+            except RuntimeError as error:
+                print(
+                    f"⚠️  Playlist lookup failed for "
+                    f"{album['artist']} - {album['album_name']}: {error}"
+                )
+    else:
+        print("ℹ️  YOUTUBE_API_KEY is not set; playlist URL fields will be blank.")
+
+    with open(output_path, "w", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(
+            file,
+            fieldnames=["artist", "album_name", "year", "url", "genre"],
+        )
+        writer.writeheader()
+        writer.writerows(albums)
+
+    print(f"✅ Wrote {len(albums)} album suggestions to {output_path}")
+    print("   Review the suggestions and playlist URLs before downloading.")
+
 
 def create_album_directory(artist, album_name):
     """Create directory structure: Music/ArtistName/AlbumName"""
     artist_dir = os.path.join(music_base_dir, artist)
     album_dir = os.path.join(artist_dir, album_name)
-    
-    # Create directories if they don't exist
+
     os.makedirs(album_dir, exist_ok=True)
-    
-    # Check if album already exists
-    mp3_files = [f for f in os.listdir(album_dir) if f.lower().endswith('.mp3')]
-    
+
+    mp3_files = [f for f in os.listdir(album_dir) if f.lower().endswith(".mp3")]
     if mp3_files:
         print(f"⏭️  Skipping {artist} - {album_name}: Already downloaded ({len(mp3_files)} tracks)")
-        return album_dir, True  # True = already exists
-    
-    # Clean up any partial downloads
+        return album_dir, True
+
     for filename in os.listdir(album_dir):
-        if filename.lower().endswith(('.part', '.webp', '.temp', '.jpg', '.jpeg', '.png')):
-            print(f"🧹 Cleaning partial downloads in {album_dir}")
+        if filename.lower().endswith((".part", ".webp", ".temp", ".jpg", ".jpeg", ".png", ".lrc", ".vtt", ".srt")):
             try:
                 os.remove(os.path.join(album_dir, filename))
-            except:
+            except OSError:
                 pass
-    
-    return album_dir, False  # False = needs download
 
-def add_id3_tags(mp3_path, artist, album, year, genre, track_num, total_tracks, thumbnail_path=None):
-    """Add comprehensive ID3 tags to MP3 file"""
+    return album_dir, False
+
+
+def add_id3_tags(mp3_path, artist, album, year, genre, track_num, total_tracks, thumbnail_path=None, lrc_path=None):
+    """Add comprehensive ID3 tags (including cover art and optional LRC lyrics) to MP3 file."""
     try:
-        # Try EasyID3 first for basic tags
         try:
             audio = EasyID3(mp3_path)
-        except:
-            # If file doesn't have ID3 tags, create them
+        except Exception:
             audio = EasyID3()
             audio.save(mp3_path)
             audio = EasyID3(mp3_path)
-        
-        # Add basic tags
-        audio['artist'] = artist
-        audio['album'] = album
-        audio['title'] = os.path.basename(mp3_path).replace('.mp3', '')
-        audio['date'] = str(year)
-        audio['genre'] = genre
-        audio['tracknumber'] = f"{track_num}/{total_tracks}"
+
+        title = os.path.basename(mp3_path)[:-4]
+        audio["artist"] = artist
+        audio["album"] = album
+        audio["title"] = title
+        audio["date"] = str(year)
+        audio["genre"] = genre
+        audio["tracknumber"] = f"{track_num}/{total_tracks}"
         audio.save()
-        
-        # Now add more specific tags using ID3
+
         audio_id3 = ID3(mp3_path)
-        
-        # Add track number tag explicitly
-        audio_id3['TRCK'] = TRCK(encoding=3, text=f"{track_num}/{total_tracks}")
-        
-        # Add genre tag explicitly
-        audio_id3['TCON'] = TCON(encoding=3, text=genre)
-        
-        # Add title, artist, album tags explicitly
-        audio_id3['TIT2'] = TIT2(encoding=3, text=os.path.basename(mp3_path).replace('.mp3', ''))
-        audio_id3['TPE1'] = TPE1(encoding=3, text=artist)
-        audio_id3['TALB'] = TALB(encoding=3, text=album)
-        audio_id3['TDRC'] = TDRC(encoding=3, text=str(year))
-        
-        # Add thumbnail if available
+        audio_id3["TRCK"] = TRCK(encoding=3, text=f"{track_num}/{total_tracks}")
+        audio_id3["TCON"] = TCON(encoding=3, text=genre)
+        audio_id3["TIT2"] = TIT2(encoding=3, text=title)
+        audio_id3["TPE1"] = TPE1(encoding=3, text=artist)
+        audio_id3["TALB"] = TALB(encoding=3, text=album)
+        audio_id3["TDRC"] = TDRC(encoding=3, text=str(year))
+
         if thumbnail_path and os.path.exists(thumbnail_path):
-            with open(thumbnail_path, 'rb') as img_file:
+            with open(thumbnail_path, "rb") as img_file:
                 img_data = img_file.read()
-            audio_id3['APIC'] = APIC(
+            audio_id3["APIC"] = APIC(
                 encoding=3,
-                mime='image/jpeg',
-                type=3,  # Cover image
-                desc='Cover',
-                data=img_data
+                mime="image/jpeg",
+                type=3,
+                desc="Cover",
+                data=img_data,
             )
-        
+
+        has_lyrics = False
+        if lrc_path and os.path.exists(lrc_path):
+            with open(lrc_path, "r", encoding="utf-8", errors="replace") as f:
+                lrc_content = f.read()
+
+            plain_lyrics, synced_entries = parse_lrc_content(lrc_content)
+            if plain_lyrics:
+                # Remove existing USLT frames before adding
+                for key in [k for k in audio_id3.keys() if k.startswith("USLT")]:
+                    del audio_id3[key]
+                audio_id3["USLT"] = USLT(
+                    encoding=3,
+                    lang="eng",
+                    desc="",
+                    text=plain_lyrics,
+                )
+                has_lyrics = True
+
+            if synced_entries:
+                for key in [k for k in audio_id3.keys() if k.startswith("SYLT")]:
+                    del audio_id3[key]
+                audio_id3["SYLT"] = SYLT(
+                    encoding=3,
+                    lang="eng",
+                    format=2,  # Line-based timestamps
+                    type=1,    # Lyrics
+                    desc="",
+                    text=synced_entries,
+                )
+                has_lyrics = True
+
         audio_id3.save()
-        return True
+        return True, has_lyrics
     except Exception as e:
         print(f"⚠️  Warning: Could not add ID3 tags to {mp3_path}: {e}")
-        return False
+        return False, False
+
 
 def find_thumbnail(download_folder):
-    """Find thumbnail image in download folder"""
-    for ext in ['.jpg', '.jpeg', '.png', '.webp']:
+    """Find thumbnail image in download folder."""
+    for ext in [".jpg", ".jpeg", ".png", ".webp"]:
         for file in os.listdir(download_folder):
-            if file.lower().endswith(ext) and 'thumbnail' not in file.lower():
+            if file.lower().endswith(ext) and "thumbnail" not in file.lower():
                 return os.path.join(download_folder, file)
     return None
 
-def download_playlist(url, download_folder, artist, album_name, year, genre):
-    """Download YouTube playlist and convert to MP3 with metadata"""
-    
-    if not url or not url.startswith('http'):
+
+def download_playlist(url, download_folder, artist, album_name, year, genre, js_runtimes):
+    """Download YouTube playlist, convert to MP3, fetch LRC lyrics if available, and tag."""
+    if not url or not url.startswith("http"):
         print(f"❌ Invalid URL for {artist} - {album_name}: {url}")
         return
-    
+
     print(f"⬇️ Downloading: {artist} - {album_name}")
     print(f"   URL: {url}")
-    
+
     postprocessors = [
         {
-            'key': 'FFmpegExtractAudio',
-            'preferredcodec': 'mp3',
-            'preferredquality': '192',  # Good quality
+            "key": "FFmpegExtractAudio",
+            "preferredcodec": "mp3",
+            "preferredquality": "192",
         },
         {
-            'key': 'EmbedThumbnail'
-        }
+            "key": "FFmpegSubtitlesConvertor",
+            "format": "lrc",
+        },
+        {
+            "key": "EmbedThumbnail",
+        },
     ]
-    
-    # Build yt-dlp options
+
     ydl_opts = {
-        'js_runtimes': {
-        'deno': {
-            'path': '/home/andre/.deno/bin/deno'
-        }},
-        'ignoreerrors': True,
-        'continue': True,
-        'format': 'bestaudio/best',
-        'writethumbnail': True,
-        'embedthumbnail': True,
-        'outtmpl': os.path.join(download_folder, '%(playlist_index)03d - %(title)s.%(ext)s'),
-        'postprocessors': postprocessors,
-        'extractaudio': False,
-        'quiet': False,
-        'no_warnings': False,
-        'progress_hooks': [download_progress_hook],
+        "ignoreerrors": True,
+        "continue": True,
+        "format": "bestaudio/best",
+        "writethumbnail": True,
+        "embedthumbnail": True,
+        "writesubtitles": True,
+        "writeautomaticsub": INCLUDE_AUTO_CAPTIONS,
+        "subtitlesformat": "lrc/best",
+        "outtmpl": os.path.join(download_folder, "%(playlist_index)03d - %(title)s.%(ext)s"),
+        "postprocessors": postprocessors,
+        "extractaudio": False,
+        "quiet": False,
+        "no_warnings": False,
+        "progress_hooks": [download_progress_hook],
     }
-    
-    # apply cookie options if configured
+
+    if LYRIC_LANGS:
+        ydl_opts["subtitleslangs"] = LYRIC_LANGS
+
+    if js_runtimes:
+        ydl_opts["js_runtimes"] = js_runtimes
+
     try:
         if COOKIE_OPTIONS:
             ydl_opts.update(COOKIE_OPTIONS)
     except NameError:
         pass
-    
+
+    info_opts = {"quiet": True, "extract_flat": True}
+    if js_runtimes:
+        info_opts["js_runtimes"] = js_runtimes
+
     try:
-        # First, extract playlist info to get total number of tracks
-        with yt_dlp.YoutubeDL({'quiet': True, 'extract_flat': True}) as ydl:
+        with yt_dlp.YoutubeDL(info_opts) as ydl:
             playlist_info = ydl.extract_info(url, download=False)
-            if playlist_info and 'entries' in playlist_info:
-                total_tracks = len(playlist_info['entries'])
+            if playlist_info and "entries" in playlist_info:
+                total_tracks = len(playlist_info["entries"])
                 print(f"   Found {total_tracks} tracks in playlist")
             else:
-                total_tracks = 1  # Single video
-                print(f"   Single track detected")
-        
-        # Now download the actual files
+                total_tracks = 1
+                print("   Single track detected")
+
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             ydl.download([url])
-        
+
         print(f"✅ Successfully downloaded: {artist} - {album_name}")
-        
-        # Find thumbnail for album art
+
         thumbnail_path = find_thumbnail(download_folder)
-        
-        # Get all MP3 files and sort them by track number
-        mp3_files = sorted([f for f in os.listdir(download_folder) if f.lower().endswith('.mp3')])
-        
-        # Add ID3 tags to each file with proper track numbers
+        mp3_files = sorted([f for f in os.listdir(download_folder) if f.lower().endswith(".mp3")])
+
         print(f"   Adding ID3 tags to {len(mp3_files)} tracks...")
+        lyrics_count = 0
         for idx, mp3_file in enumerate(mp3_files, 1):
             mp3_path = os.path.join(download_folder, mp3_file)
-            success = add_id3_tags(
+            lrc_path = find_matching_lrc(mp3_path, download_folder)
+
+            success, has_lyrics = add_id3_tags(
                 mp3_path=mp3_path,
                 artist=artist,
                 album=album_name,
@@ -314,118 +636,142 @@ def download_playlist(url, download_folder, artist, album_name, year, genre):
                 genre=genre,
                 track_num=idx,
                 total_tracks=len(mp3_files),
-                thumbnail_path=thumbnail_path
+                thumbnail_path=thumbnail_path,
+                lrc_path=lrc_path,
             )
+            if has_lyrics:
+                lyrics_count += 1
+
             if success:
-                print(f"   ✅ Tagged track {idx}/{len(mp3_files)}: {mp3_file}")
+                lyric_badge = " + LRC lyrics" if has_lyrics else ""
+                print(f"   ✅ Tagged track {idx}/{len(mp3_files)}: {mp3_file}{lyric_badge}")
             else:
                 print(f"   ⚠️  Failed to tag track {idx}: {mp3_file}")
-        
-        # Clean up thumbnail files after tagging
+
         if thumbnail_path:
             try:
                 os.remove(thumbnail_path)
-                print(f"   🧹 Cleaned up thumbnail file")
-            except:
+                print("   🧹 Cleaned up thumbnail file")
+            except OSError:
                 pass
-        
-        print(f"   Total: {len(mp3_files)} tracks processed")
-        
+
+        if not KEEP_LRC_FILES:
+            cleanup_lrc_files(download_folder)
+
+        print(f"   Total: {len(mp3_files)} tracks processed ({lyrics_count} with embedded lyrics)")
+
     except Exception as e:
         msg = str(e)
         print(f"❌ Error downloading {artist} - {album_name}: {msg}")
-        if 'HTTP Error 403' in msg or '403' in msg:
+        if "HTTP Error 403" in msg or "403" in msg:
             print("⚠️  HTTP 403 Forbidden — try using your browser cookies to authenticate.")
-        return
+
 
 def download_progress_hook(d):
     """Progress hook for yt-dlp"""
-    if d['status'] == 'downloading':
-        filename = d.get('filename', 'Unknown')
-        percent = d.get('_percent_str', '0%')
-        speed = d.get('_speed_str', 'N/A')
-        print(f"   Downloading: {percent} at {speed}", end='\r')
-    elif d['status'] == 'finished':
-        print(f"\n   Converting to MP3...")
+    if d["status"] == "downloading":
+        percent = d.get("_percent_str", "0%")
+        speed = d.get("_speed_str", "N/A")
+        print(f"   Downloading: {percent} at {speed}", end="\r")
+    elif d["status"] == "finished":
+        print("\n   Converting to MP3...")
 
-def process_csv(csv_file):
+
+def process_csv(csv_file, js_runtimes):
     """Process the CSV file and download all albums"""
-    
     if not os.path.exists(csv_file):
         print(f"❌ CSV file not found: {csv_file}")
         print(f"   Create a file named '{csv_file}' with columns: artist,album_name,year,url,genre")
         return
-    
+
     print(f"📖 Reading CSV file: {csv_file}")
-    
-    with open(csv_file, 'r', encoding='utf-8') as file:
+
+    with open(csv_file, "r", encoding="utf-8") as file:
         reader = csv.DictReader(file)
-        
-        # Check if CSV has correct columns
-        required_columns = ['artist', 'album_name', 'year', 'url', 'genre']
-        if not all(col in reader.fieldnames for col in required_columns):
+        required_columns = ["artist", "album_name", "year", "url", "genre"]
+        if not reader.fieldnames or not all(col in reader.fieldnames for col in required_columns):
             print(f"❌ CSV must contain these columns: {', '.join(required_columns)}")
-            print(f"   Found columns: {', '.join(reader.fieldnames)}")
             return
-        
         albums = list(reader)
-    
+
     print(f"🎵 Found {len(albums)} albums to process")
-    
+
     for i, album in enumerate(albums, 1):
-        artist = album['artist'].strip()
-        album_name = album['album_name'].strip()
-        year = album['year'].strip()
-        url = album['url'].strip()
-        genre = album['genre'].strip()
-        
+        artist = album["artist"].strip()
+        album_name = album["album_name"].strip()
+        year = album["year"].strip()
+        url = album["url"].strip()
+        genre = album["genre"].strip()
+
         print(f"\n{'='*60}")
         print(f"Album {i}/{len(albums)}: {artist} - {album_name}")
         print(f"{'='*60}")
-        
-        # Create directory and check if already downloaded
+
         album_dir, already_exists = create_album_directory(artist, album_name)
-        
         if not already_exists:
-            download_playlist(url, album_dir, artist, album_name, year, genre)
+            download_playlist(url, album_dir, artist, album_name, year, genre, js_runtimes)
+
 
 def main():
     """Main function"""
+    parser = argparse.ArgumentParser(description="Generate album CSVs or download albums.")
+    parser.add_argument(
+        "--generate",
+        metavar="REQUEST",
+        help='generate a reviewable CSV, e.g. "Top 3 albums from Doja Cat"',
+    )
+    parser.add_argument(
+        "--output",
+        default="albums_generated.csv",
+        help="output CSV for --generate (default: albums_generated.csv)",
+    )
+    parser.add_argument(
+        "--ollama-model",
+        default=DEFAULT_OLLAMA_MODEL,
+        help=f"Ollama model to use (default: {DEFAULT_OLLAMA_MODEL})",
+    )
+    args = parser.parse_args()
+
+    if args.generate is not None:
+        if not args.generate.strip():
+            parser.error("--generate requires a non-empty request.")
+        try:
+            generate_album_csv(
+                args.generate.strip(),
+                os.path.expanduser(args.output),
+                model=args.ollama_model,
+            )
+        except RuntimeError as error:
+            parser.exit(1, f"❌ {error}\n")
+        return
+
     print("🎵 Simple Music Downloader")
     print("=" * 40)
-    
-    # Parse CLI options (cookies support)
-    parser = argparse.ArgumentParser(add_help=False)
-    args, _ = parser.parse_known_args()
 
-    # Prepare COOKIE_OPTIONS for use in download_playlist
     global COOKIE_OPTIONS
     COOKIE_OPTIONS = {}
-    
-    # Check if mutagen is installed
-    try:
-        import mutagen
-        print("✅ Mutagen is available for ID3 tagging")
-    except ImportError:
-        print("❌ Mutagen is not installed. Installing...")
-        subprocess.check_call([sys.executable, "-m", "pip", "install", "mutagen"])
-        print("✅ Mutagen installed")
-    
-    # Check if yt-dlp is installed
-    try:
-        import yt_dlp
-        print("✅ yt-dlp is available")
-    except ImportError:
-        print("❌ yt-dlp is not installed. Installing...")
-        subprocess.check_call([sys.executable, "-m", "pip", "install", "yt-dlp"])
-        print("✅ yt-dlp installed")
-    
-    # Process the CSV file
-    process_csv(csv_file_path)
-    
+
+    for pkg in ("mutagen", "yt_dlp"):
+        try:
+            __import__(pkg)
+            print(f"✅ {pkg} is available")
+        except ImportError:
+            print(f"❌ {pkg} is not installed. Installing...")
+            subprocess.check_call([sys.executable, "-m", "pip", "install", pkg])
+            print(f"✅ {pkg} installed")
+
+    js_runtimes = detect_js_runtimes()
+    if js_runtimes:
+        print(f"✅ JS runtimes detected: {', '.join(js_runtimes.keys())}")
+    else:
+        print("⚠️  No Deno or Node JS runtime found. Install Deno or Node + 'yt-dlp[default]' to avoid YouTube JS runtime warnings.")
+
+    process_csv(csv_file_path, js_runtimes)
+
     print("\n" + "=" * 40)
     print("✅ All downloads completed!")
     print(f"🎶 Music saved to: {music_base_dir}")
+
 
 if __name__ == "__main__":
     main()

@@ -26,8 +26,7 @@ try:
 except ImportError:
   tipsy = None
 
-# Insert your Genius API key here
-GENIUS_API_KEY = "mHmtmjxKXowophjXQFxAbgYDDz85lZMI81X3QzYMw_-4Vdi_wEyDtdJ9X3lDD1Gm"
+GENIUS_API_KEY = os.environ.get("GENIUS_API_KEY", "").strip()
 
 
 def clean_filename(title):
@@ -37,8 +36,8 @@ def clean_filename(title):
 
 def fetch_lyrics(artist_name, output_dir, max_songs=30):
   """Downloads top songs of an artist using the Genius API with live status."""
-  if GENIUS_API_KEY == "YOUR_GENIUS_API_KEY_HERE":
-    print("⚠️  Genius API Key is missing! Please set it in fetch_artist_data.py. (Lyrics skipped)")
+  if not GENIUS_API_KEY:
+    print("⚠️  Genius API key is missing! Set the GENIUS_API_KEY environment variable. (Lyrics skipped)")
     return
 
   print(f"\n🎵 [Genius] Initializing connection for: '{artist_name}'...")
