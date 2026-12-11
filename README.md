@@ -4,21 +4,21 @@
 
 🔗 **Repository:** [github.com/andre-renis/music-ai-suite](https://github.com/andre-renis/music-ai-suite)
 
-Die **Music AI Suite** verwandelt einen einfachen Musikordner auf deiner Festplatte in eine interaktive Wissens- und Forschungsdatenbank. Statt Songs nur abzuspielen, lädt die Suite Alben herunter, bettet mehrsprachige Songtexte ein, sucht digitale CD-Booklets, lässt dich direkt mit deinen Lieblingskünstlern chatten und kartiert über alle Künstler hinweg deren „Liebes-Kompass“ für die Visualisierung in **Gephi**.
+Die **Music AI Suite** verwandelt einen Musikordner auf deiner Festplatte in eine lokale Wissens- und Forschungsdatenbank. Sie lädt Alben herunter, transkribiert und übersetzt Lyrics, ermöglicht Chats mit Künstlern und kartiert deren „Liebes-Kompass“ für **Gephi**.
 
 ## 🗺️ Die Werkzeuge & der Workflow im Überblick
 
-Alle Skripte arbeiten auf derselben, sauberen Ordnerstruktur (`Musik/<Künstler>/<Album>/`) und erweitern jeden Künstler um einen eigenen lokalen Wissensordner (`_ki_wissen/`):
+Der geplante Ablauf verbindet vier Hauptwerkzeuge. Er ist noch nicht vollständig automatisiert: Einige Übergaben und Arbeitsschritte erfolgen manuell.
 
-1. **`looki.py` (Musik-Downloader & Tagger):** Liest eine `albums.csv`, lädt komplette YouTube-Playlists als MP3s herunter, nummeriert Tracks (`001 - ...`) und bettet vollständige ID3-Tags samt Cover-Art ein.
+1. **`looki.py` – Alben vorbereiten und herunterladen:** Liest `albums.csv` und lädt die eingetragenen YouTube-Playlists als getaggte MP3s herunter. Auf Wunsch erzeugt es mit `--generate` eine Vorschlagsdatei `albums_generated.csv`; die Vorschläge werden geprüft und bei Bedarf manuell nach `albums.csv` übernommen.
 
-2. **`tipsy.py` (Lyrics-Lookup, Whisper-Transkription & Übersetzung):** Prüft bei Audio-Dateien zuerst blitzschnell Online-Datenbanken (**LRCLIB** + **MusicBrainz**). Falls dort nichts liegt (oder bei Konzert-Videos), transkribiert es lokal per **OpenAI Whisper**, erkennt Sprachwechsel pro Zeile, übersetzt optional und bettet die Lyrics direkt in die MP3-Datei (`USLT`-Tag) ein.
+2. **`tipsy.py` – Lyrics bearbeiten:** Verarbeitet Musikdateien oder Videos, sucht verfügbare Lyrics und transkribiert bei Bedarf lokal mit Whisper. Lyrics und Übersetzungen können in Dateien und MP3-Tags gespeichert werden.
 
-3. **`fetch_artist_data.py` (Wissens-Sammler):** Baut den Ordner `<Künstler>/_ki_wissen/` auf. Es lädt Top-Songtexte von **Genius**, die Biografie von **Wikipedia** sowie **YouTube-Interviews** (inklusive automatischem `tipsy.py`-Whisper-Fallback, falls ein Interview keine Text-Untertitel hat).
+3. **`arty.py` – Haupteinstieg für Künstlerwissen und Chat:** Nimmt einen Künstlerordner entgegen. Wenn dort noch keine Text-Wissensbasis liegt, sammelt `arty.py` Lyrics, Wikipedia-Biografie und YouTube-Interviews in `<Künstler>/_ki_wissen/` und startet anschließend den lokalen Künstler-Chat. Dabei nutzt es `fetch_artist_data.py` zum Sammeln und `artist_chat.py` für den Chat; bei Interviews ohne Untertitel kann der Sammler `tipsy.py` zur Transkription verwenden.
 
-4. **`artist_chat.py` / `arty.py` (Künstler-Chatbot):** Indiziert das gesammelte Wissen aus `_ki_wissen/` lokal und lässt dich per **Ollama** (`llama3.2:3b`) im Terminal direkt in der Ich-Perspektive mit dem Künstler chatten.
+4. **`smiley.py` – Daten auswerten:** Liest die `_ki_wissen/`-Ordner der Künstler aus, erstellt pro Künstler ein Kompass-Profil und exportiert unter anderem eine CSV sowie ein Netzwerk für **Gephi**.
 
-5. **`smiley.py` (Love-Compass & Gephi-Netzwerk):** Analysiert die Texte deiner Künstler als Moralphilosoph der Liebe (`Idolatrie` – `Glaube` – `Entzug`), speichert ein Profil (`compass.json`) pro Künstler und exportiert sowohl eine CSV-Tabelle als auch ein fertig verknüpftes Netzwerk (`relationship_compass_map.gexf`) für **Gephi**.
+Die Übergaben zwischen Album-Download, Lyrics-Verarbeitung, Künstlerwissen und Auswertung sind noch nicht zu einer einzigen Pipeline verbunden. Aktuell startest du die Schritte selbst; `arty.py` übernimmt automatisch nur das Sammeln der Künstlerdaten und den anschließenden Chat.
 
 ## 🛠️ 1. Schritt-für-Schritt-Installation (Für Einsteiger)
 
@@ -94,7 +94,7 @@ Eine virtuelle Umgebung (`venv`) sorgt dafür, dass alle Python-Pakete sauber in
    # 1. Für Downloader & Transkription (looki, tipsy)
    pip install yt-dlp mutagen requests openai-whisper deep-translator langdetect musicbrainzngs
    
-   # 2. Für Wissens-Sammler, Künstler-Chat & Liebes-Kompass (fetch_artist_data, artist_chat, smiley)
+   # 2. Für Künstler-Chat & Liebes-Kompass (arty mit Hilfsmodulen, smiley)
    pip install llama-index-core llama-index-embeddings-huggingface llama-index-llms-openai-like nltk networkx numpy scikit-learn sentence-transformers lyricsgenius wikipedia youtube-transcript-api
    ```
 
@@ -167,6 +167,12 @@ Starte danach den Download:
 python looki.py
 ```
 
+Vorschläge kannst du lokal mit Ollama erzeugen. Standardmäßig schreibt `looki.py` sie nach `albums_generated.csv`; prüfe die Einträge und übernimm passende Zeilen manuell nach `albums.csv`:
+
+```bash
+python looki.py --generate "Top 3 albums from Doja Cat"
+```
+
 *Bereits heruntergeladene Alben werden beim nächsten Durchlauf automatisch erkannt und übersprungen.*
 
 ### 2️⃣ `tipsy.py` – Lyrics finden, transkribieren & übersetzen
@@ -185,16 +191,18 @@ python tipsy.py /home/dein_name/Musik/ es        # Ganzen Musikordner verarbeite
 python tipsy.py song.mp3 en medium --force-whisper  # Online-Datenbank überspringen & Whisper erzwingen
 ```
 
-### 3️⃣ `fetch_artist_data.py` – Wissensbasis (`_ki_wissen`) aufbauen
+### Hilfsmodule von `arty.py`
 
-Lädt für einen Künstlerordner bis zu 30 Songtexte (Genius), die englische Wikipedia-Biografie sowie bis zu 5 YouTube-Interviews herunter. Hat ein Interview keine Text-Untertitel, nutzt das Skript automatisch `tipsy.py` (Whisper), um die Audiospur lokal zu transkribieren und ins Englische zu übersetzen.
+`arty.py` ist der reguläre Einstiegspunkt. Es nutzt `fetch_artist_data.py` zum Aufbau der Wissensbasis und `artist_chat.py` zum Start des Chats. Die Hilfsmodule können bei Bedarf auch einzeln ausgeführt werden.
+
+`fetch_artist_data.py` lädt für einen Künstlerordner bis zu 30 Songtexte (Genius), die englische Wikipedia-Biografie sowie bis zu 5 YouTube-Interviews herunter. Hat ein Interview keine Text-Untertitel, nutzt das Modul automatisch `tipsy.py` (Whisper), um die Audiospur lokal zu transkribieren und ins Englische zu übersetzen.
 
 ```bash
 # Wichtig: Als Argument wird der Pfad zum Künstlerordner übergeben!
 python fetch_artist_data.py "/home/dein_name/Musik/Miley Cyrus"
 ```
 
-### 4️⃣ `artist_chat.py` (ARTY) – Direkt mit dem Künstler chatten
+`artist_chat.py` liest die Texte aus `<Künstler>/_ki_wissen/` ein, erstellt einen lokalen Vektor-Index (`BAAI/bge-small-en-v1.5`) und verbindet sich mit **Ollama** (`llama3.2:3b`). Normalerweise startest du diesen Chat über `arty.py`.
 
 Liest alle Texte aus `<Künstler>/_ki_wissen/` ein, erstellt einen lokalen Vektor-Index (`BAAI/bge-small-en-v1.5`) und verbindet sich mit **Ollama** (`llama3.2:3b`). Du kannst nun Fragen zu Songs, Interviews oder der Biografie stellen – der Künstler antwortet in der Ich-Perspektive.
 
@@ -205,7 +213,7 @@ python artist_chat.py "/home/dein_name/Musik/Miley Cyrus"
 
 *(Beenden des Chats mit `exit`, `quit` oder `q`.)*
 
-### 5️⃣ `smiley.py` – Der „Love-Compass“ & Gephi-Netzwerk
+### `smiley.py` – Der „Love-Compass“ & Gephi-Netzwerk
 
 `smiley.py` untersucht die Wissensbasen all deiner Künstler unter einer philosophischen Leitfrage: *Wie gehen Popsongs mit der Desillusionierung von Liebe um?*
 Jeder Künstler wird auf der Hauptachse **`love_compass`** eingeordnet (**`Idolatrie`**, **`Glaube`** oder **`Entzug`**) sowie nach Facetten wie `ex_stance`, `conflict_style` und kontrollierten `ethical_practices` profiliert.
