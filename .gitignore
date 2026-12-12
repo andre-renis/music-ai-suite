@@ -2,6 +2,7 @@
 !/README.md
 !/albums.csv
 !/albums_generated.csv
+!/albums_merged.csv
 !/artist_chat.py
 !/arty.py
 !/fetch_artist_data.py
