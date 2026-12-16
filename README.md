@@ -167,11 +167,32 @@ Starte danach den Download:
 python looki.py
 ```
 
-Vorschläge kannst du lokal mit Ollama erzeugen. Standardmäßig schreibt `looki.py` sie nach `albums_generated.csv`; prüfe die Einträge und übernimm passende Zeilen manuell nach `albums.csv`:
+Vorschläge kannst du lokal mit Ollama oder optional online mit Gemini erzeugen. Standardmäßig schreibt `looki.py` sie nach `albums_generated.csv`; prüfe die Einträge und übernimm passende Zeilen manuell nach `albums.csv`.
 
 ```bash
 python looki.py --generate "Top 3 albums from Doja Cat"
 ```
+
+Die Modi `--generate` und `--fill-missing-urls` schließen sich gegenseitig aus: `--generate` erzeugt eine Vorschlagsdatei, `--fill-missing-urls` ergänzt leere URLs in `albums.csv` und beendet das Programm. Beide Modi starten keine Downloads.
+
+| Option | Wirkung | Beispiel / Hinweise |
+| --- | --- | --- |
+| `-h`, `--help` | Zeigt alle Optionen an. | `python looki.py --help` |
+| `--generate "ANFRAGE"` | Erstellt Albumvorschläge in einer CSV. Playlist-URLs werden mit der YouTube Data API gesucht, wenn ein YouTube API-Key verfügbar ist. | `--generate "Top 3 albums from Joan Osborne"` |
+| `--provider {ollama,gemini}` | Wählt den Vorschlagsdienst; Standard ist das lokale Ollama. | `--provider gemini` sendet die Anfrage an Googles Gemini API. |
+| `--ollama-model MODELL` | Wählt das Ollama-Modell. | `--ollama-model llama3.1:8b` |
+| `--gemini-model MODELL` | Wählt das Gemini-Modell; Standard ist `gemini-4-hydrogen`. Bei HTTP 503 wird einmal erneut versucht und anschließend `gemini-3.6-flash` als Fallback verwendet. | `--gemini-model gemini-3.6-flash` |
+| `--output DATEI` | Legt die Ausgabedatei für `--generate` fest. Eine vorhandene Zieldatei wird überschrieben. | `--output joan_osborne.csv` |
+| `--fill-missing-urls` | Sucht mit der YouTube Data API nach URLs für leere `url`-Felder in `albums.csv`. Vorhandene URLs bleiben unverändert; ohne sicheren Treffer bleibt das Feld leer. Danach beendet sich das Programm, ohne Downloads zu starten. | Benötigt `YOUTUBE_API_KEY` als Umgebungsvariable oder in `~/.config/looki/youtube_api_key`. |
+
+Für Gemini brauchst du einen API-Key aus [Google AI Studio](https://aistudio.google.com/apikey), den du als Umgebungsvariable setzt:
+
+```bash
+export GEMINI_API_KEY="dein_api_key"
+python looki.py --generate "Top 3 albums from Joan Osborne" --provider gemini
+```
+
+Das Modell `gemini-4-hydrogen` ist laut aktueller [Google-Preisliste](https://ai.google.dev/gemini-api/docs/pricing) im kostenlosen Tarif verfügbar; es gelten modellabhängige Limits. Bei kostenlosen Anfragen können Prompts und Antworten zur Verbesserung von Google-Produkten verwendet werden. Gemini kann weiterhin falsche Albumangaben vorschlagen; prüfe daher Titel und Playlist-URLs vor dem Download.
 
 *Bereits heruntergeladene Alben werden beim nächsten Durchlauf automatisch erkannt und übersprungen.*
 
