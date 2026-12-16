@@ -8,6 +8,8 @@ import shutil
 import stat
 import subprocess
 import sys
+import tempfile
+import time
 import unicodedata
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
@@ -47,6 +49,8 @@ Features:
 music_base_dir = "/home/andre/Musik/"
 csv_file_path = "albums.csv"  # CSV file in same directory as script
 DEFAULT_OLLAMA_MODEL = os.environ.get("LOOKI_OLLAMA_MODEL", "llama3.2:3b")
+DEFAULT_GEMINI_MODEL = os.environ.get("LOOKI_GEMINI_MODEL", "gemini-4-hydrogen")
+GEMINI_FALLBACK_MODEL = "gemini-3.6-flash"
 OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
 
 
@@ -228,20 +232,7 @@ def requested_album_count(query):
 
 def request_album_suggestions(query, model=DEFAULT_OLLAMA_MODEL, ollama_host=OLLAMA_HOST):
     """Ask the local Ollama model for album candidates as JSON."""
-    count = requested_album_count(query)
-    if count is None:
-        count_instruction = "Return up to 5 suggestions."
-    else:
-        count_instruction = f"Return exactly {count} suggestion(s)."
-    prompt = (
-        "Suggest real, commercially released music albums that match this request. "
-        "For classical works or 'best recordings', choose actual recordings and include "
-        "the main performer or ensemble in artist. Do not invent release years or genres; "
-        "use an empty string when uncertain. Respect the requested number of results: "
-        f"{count_instruction} Return only a JSON array of objects with "
-        "the keys artist, album_name, year, and genre. Do not provide URLs.\n\n"
-        f"Request: {query}"
-    )
+    prompt = _album_suggestion_prompt(query)
     payload = {
         "model": model,
         "stream": False,
@@ -293,13 +284,179 @@ def request_album_suggestions(query, model=DEFAULT_OLLAMA_MODEL, ollama_host=OLL
     except (KeyError, TypeError, json.JSONDecodeError) as error:
         raise RuntimeError("Ollama did not return the requested JSON album list.") from error
 
+    return _normalize_album_suggestions(query, suggestions, "Ollama")
+
+
+def _album_suggestion_prompt(query, wrapped_albums=False):
+    count = requested_album_count(query)
+    if count is None:
+        count_instruction = "Return up to 5 suggestions."
+    elif wrapped_albums:
+        count_instruction = f"Return no more than {count} suggestion(s)."
+    else:
+        count_instruction = f"Return exactly {count} suggestion(s)."
+    output_format = (
+        'a JSON object with an "albums" array'
+        if wrapped_albums
+        else "a JSON array"
+    )
+    accuracy_instruction = (
+        "Do not invent album titles, release years, or genres; return fewer "
+        "suggestions rather than guessing. Use an empty string for a year or genre "
+        "when uncertain. "
+        if wrapped_albums
+        else "Do not invent release years or genres; use an empty string when uncertain. "
+    )
+    return (
+        "Suggest real, commercially released music albums that match this request. "
+        "For classical works or 'best recordings', choose actual recordings and include "
+        "the main performer or ensemble in artist. "
+        f"{accuracy_instruction}Respect the requested number of results: "
+        f"{count_instruction} Return only {output_format} of objects with "
+        "the keys artist, album_name, year, and genre. Do not provide URLs.\n\n"
+        f"Request: {query}"
+    )
+
+
+def _request_gemini_interaction(payload, api_key):
+    models = [payload["model"]]
+    if payload["model"] != GEMINI_FALLBACK_MODEL:
+        models.append(GEMINI_FALLBACK_MODEL)
+
+    for model_index, model in enumerate(models):
+        request_payload = {**payload, "model": model}
+        for attempt in range(2):
+            request = Request(
+                "https://generativelanguage.googleapis.com/v1beta/interactions",
+                data=json.dumps(request_payload).encode("utf-8"),
+                headers={
+                    "Content-Type": "application/json",
+                    "x-goog-api-key": api_key,
+                },
+            )
+            try:
+                with urlopen(request, timeout=180) as response:
+                    return json.loads(response.read().decode("utf-8"))
+            except HTTPError as error:
+                detail = error.read().decode("utf-8", errors="replace").strip()
+                if error.code == 503 and attempt == 0:
+                    print(
+                        f"⚠️  Gemini model {model} is busy; retrying once.",
+                        file=sys.stderr,
+                    )
+                    time.sleep(2)
+                    continue
+                if error.code == 503 and model_index == 0 and len(models) > 1:
+                    print(
+                        f"⚠️  Gemini model {model} is still busy; "
+                        f"trying free fallback model {GEMINI_FALLBACK_MODEL}.",
+                        file=sys.stderr,
+                    )
+                    break
+                raise RuntimeError(
+                    f"Gemini returned HTTP {error.code}: {detail or error.reason}"
+                ) from error
+            except URLError as error:
+                raise RuntimeError(
+                    f"Gemini API request failed: {error.reason}"
+                ) from error
+            except (UnicodeDecodeError, json.JSONDecodeError) as error:
+                raise RuntimeError(f"Gemini returned an invalid response: {error}") from error
+
+    raise RuntimeError(
+        "Gemini's primary and fallback models are temporarily unavailable. "
+        "Please try again later."
+    )
+
+
+def request_gemini_album_suggestions(query, model=DEFAULT_GEMINI_MODEL, api_key=None):
+    """Ask the Gemini API for album candidates using structured JSON output."""
+    api_key = (
+        api_key
+        if api_key is not None
+        else os.environ.get("GEMINI_API_KEY", "")
+    ).strip()
+    if not api_key:
+        raise RuntimeError(
+            "Gemini was selected but GEMINI_API_KEY is not set. "
+            "Create a key in Google AI Studio and set GEMINI_API_KEY."
+        )
+
+    album_schema = {
+        "type": "object",
+        "properties": {
+            "artist": {"type": "string"},
+            "album_name": {"type": "string"},
+            "year": {"type": "string"},
+            "genre": {"type": "string"},
+        },
+        "required": ["artist", "album_name", "year", "genre"],
+        "additionalProperties": False,
+    }
+    response_schema = {
+        "type": "object",
+        "properties": {
+            "albums": {
+                "type": "array",
+                "items": album_schema,
+            },
+        },
+        "required": ["albums"],
+        "additionalProperties": False,
+    }
+    prompt = _album_suggestion_prompt(query, wrapped_albums=True)
+    payload = {
+        "model": model,
+        "input": prompt,
+        "store": False,
+        "response_format": {
+            "type": "text",
+            "mime_type": "application/json",
+            "schema": response_schema,
+        },
+    }
+    response_data = _request_gemini_interaction(payload, api_key)
+
+    if not isinstance(response_data, dict):
+        raise RuntimeError("Gemini returned an invalid response object.")
+
+    steps = response_data.get("steps")
+    if not isinstance(steps, list):
+        raise RuntimeError("Gemini returned no interaction steps.")
+    text_parts = []
+    for step in steps:
+        if not isinstance(step, dict) or step.get("type") != "model_output":
+            continue
+        content = step.get("content")
+        if not isinstance(content, list):
+            continue
+        text_parts.extend(
+            part["text"]
+            for part in content
+            if isinstance(part, dict)
+            and part.get("type") == "text"
+            and isinstance(part.get("text"), str)
+        )
+    if not text_parts:
+        raise RuntimeError("Gemini returned no text for the album suggestions.")
+    try:
+        suggestions = json.loads("".join(text_parts))
+    except json.JSONDecodeError as error:
+        raise RuntimeError("Gemini did not return the requested JSON album list.") from error
+
+    return _normalize_album_suggestions(query, suggestions, "Gemini")
+
+
+def _normalize_album_suggestions(query, suggestions, provider):
+    count = requested_album_count(query)
+
     if isinstance(suggestions, dict):
         if "artist" in suggestions and "album_name" in suggestions:
             suggestions = [suggestions]
         else:
             suggestions = suggestions.get("albums")
     if not isinstance(suggestions, list) or not suggestions:
-        raise RuntimeError("Ollama returned no album suggestions.")
+        raise RuntimeError(f"{provider} returned no album suggestions.")
 
     if count is not None:
         suggestions = suggestions[:count]
@@ -307,13 +464,15 @@ def request_album_suggestions(query, model=DEFAULT_OLLAMA_MODEL, ollama_host=OLL
     albums = []
     for index, suggestion in enumerate(suggestions, 1):
         if not isinstance(suggestion, dict):
-            raise RuntimeError(f"Ollama album suggestion {index} is not an object.")
+            raise RuntimeError(
+                f"{provider} album suggestion {index} is not an object."
+            )
 
         artist = str(suggestion.get("artist") or "").strip()
         album_name = str(suggestion.get("album_name") or "").strip()
         if not artist or not album_name:
             raise RuntimeError(
-                f"Ollama album suggestion {index} is missing artist or album_name."
+                f"{provider} album suggestion {index} is missing artist or album_name."
             )
 
         year = str(suggestion.get("year") or "").strip()
@@ -408,9 +567,20 @@ def find_youtube_playlist(artist, album_name, api_key=YOUTUBE_API_KEY):
     return candidates[0][1]
 
 
-def generate_album_csv(query, output_path, model=DEFAULT_OLLAMA_MODEL):
+def generate_album_csv(
+    query,
+    output_path,
+    model=DEFAULT_OLLAMA_MODEL,
+    provider="ollama",
+    gemini_model=DEFAULT_GEMINI_MODEL,
+):
     """Generate a reviewable albums CSV without overwriting the download list by default."""
-    albums = request_album_suggestions(query, model=model)
+    if provider == "ollama":
+        albums = request_album_suggestions(query, model=model)
+    elif provider == "gemini":
+        albums = request_gemini_album_suggestions(query, model=gemini_model)
+    else:
+        raise ValueError(f"Unsupported album suggestion provider: {provider}")
     for album in albums:
         album["url"] = ""
 
@@ -712,13 +882,113 @@ def process_csv(csv_file, js_runtimes):
             download_playlist(url, album_dir, artist, album_name, year, genre, js_runtimes)
 
 
+def fill_missing_playlist_urls(csv_path=csv_file_path):
+    """Fill blank playlist URLs in the CSV without starting any downloads."""
+    if not os.path.isfile(csv_path):
+        raise RuntimeError(f"CSV file not found: {csv_path}")
+
+    with open(csv_path, "r", newline="", encoding="utf-8") as file:
+        reader = csv.DictReader(file)
+        required_columns = ["artist", "album_name", "year", "url", "genre"]
+        if not reader.fieldnames or not all(
+            column in reader.fieldnames for column in required_columns
+        ):
+            raise RuntimeError(
+                f"CSV must contain these columns: {', '.join(required_columns)}"
+            )
+        fieldnames = reader.fieldnames
+        albums = list(reader)
+
+    if any(None in album for album in albums):
+        raise RuntimeError("CSV contains rows with more values than header columns.")
+
+    pending = [
+        (row_number, album)
+        for row_number, album in enumerate(albums, start=2)
+        if not (album.get("url") or "").strip()
+    ]
+    if not pending:
+        print(f"ℹ️  No missing playlist URLs in {csv_path}; file unchanged.")
+        return 0
+    if not YOUTUBE_API_KEY:
+        raise RuntimeError(
+            "YOUTUBE_API_KEY is not set; cannot search for missing playlist URLs."
+        )
+
+    lookup_cache = {}
+    updated = 0
+    for row_number, album in pending:
+        artist = (album.get("artist") or "").strip()
+        album_name = (album.get("album_name") or "").strip()
+        if not artist or not album_name:
+            raise RuntimeError(
+                f"CSV row {row_number} is missing artist or album_name; "
+                "file was not changed."
+            )
+
+        lookup_key = (artist.casefold(), album_name.casefold())
+        if lookup_key not in lookup_cache:
+            try:
+                lookup_cache[lookup_key] = find_youtube_playlist(artist, album_name)
+            except RuntimeError as error:
+                raise RuntimeError(
+                    f"Playlist lookup failed for {artist} - {album_name}; "
+                    f"{csv_path} was not changed: {error}"
+                ) from error
+
+        playlist_url = lookup_cache[lookup_key]
+        if playlist_url:
+            album["url"] = playlist_url
+            updated += 1
+        else:
+            print(
+                f"⚠️  No confident playlist match for {artist} - {album_name}; "
+                "URL left blank."
+            )
+
+    if not updated:
+        print(f"ℹ️  No matching playlist URLs found; {csv_path} was not changed.")
+        return 0
+
+    absolute_path = os.path.abspath(csv_path)
+    temporary_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            "w",
+            newline="",
+            encoding="utf-8",
+            dir=os.path.dirname(absolute_path),
+            delete=False,
+        ) as file:
+            temporary_path = file.name
+            writer = csv.DictWriter(file, fieldnames=fieldnames)
+            writer.writeheader()
+            writer.writerows(albums)
+        os.chmod(temporary_path, stat.S_IMODE(os.stat(absolute_path).st_mode))
+        os.replace(temporary_path, absolute_path)
+    except (OSError, csv.Error) as error:
+        raise RuntimeError(f"Could not update {csv_path}: {error}") from error
+    finally:
+        if temporary_path and os.path.exists(temporary_path):
+            os.remove(temporary_path)
+
+    print(f"✅ Added {updated} playlist URL(s) to {csv_path}.")
+    return updated
+
+
 def main():
     """Main function"""
     parser = argparse.ArgumentParser(description="Generate album CSVs or download albums.")
-    parser.add_argument(
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument(
         "--generate",
         metavar="REQUEST",
         help='generate a reviewable CSV, e.g. "Top 3 albums from Doja Cat"',
+    )
+    modes.add_argument(
+        "--fill-missing-urls",
+        action="store_true",
+        help="fill blank playlist URLs in albums.csv, then exit without downloading",
     )
     parser.add_argument(
         "--output",
@@ -730,7 +1000,25 @@ def main():
         default=DEFAULT_OLLAMA_MODEL,
         help=f"Ollama model to use (default: {DEFAULT_OLLAMA_MODEL})",
     )
+    parser.add_argument(
+        "--provider",
+        choices=("ollama", "gemini"),
+        default="ollama",
+        help="album suggestion provider (default: ollama)",
+    )
+    parser.add_argument(
+        "--gemini-model",
+        default=DEFAULT_GEMINI_MODEL,
+        help=f"Gemini model to use (default: {DEFAULT_GEMINI_MODEL})",
+    )
     args = parser.parse_args()
+
+    if args.fill_missing_urls:
+        try:
+            fill_missing_playlist_urls(csv_file_path)
+        except RuntimeError as error:
+            parser.exit(1, f"❌ {error}\n")
+        return
 
     if args.generate is not None:
         if not args.generate.strip():
@@ -740,6 +1028,8 @@ def main():
                 args.generate.strip(),
                 os.path.expanduser(args.output),
                 model=args.ollama_model,
+                provider=args.provider,
+                gemini_model=args.gemini_model,
             )
         except RuntimeError as error:
             parser.exit(1, f"❌ {error}\n")
