@@ -286,4 +286,4 @@ python smiley.py --rebuild
 
 * **`arty.py`** – *Dedicated to nomen est omen Ariana Grande ✨*
 
-* **`smiley.py`** – *Dedicated to works of Miley Cyrus (And: Let's Dance!) 💖*
+* **`smiley.py`** – *Dedicated to works of Miley Cyrus (and: [Let's Dance!](https://youtu.be/PqFYaR7XB9M?si=KZ8CUg-OValGKTnB)) 💖*
