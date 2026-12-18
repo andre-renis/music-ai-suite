@@ -212,7 +212,7 @@ python tipsy.py /home/dein_name/Musik/ es        # Ganzen Musikordner verarbeite
 python tipsy.py song.mp3 en medium --force-whisper  # Online-Datenbank überspringen & Whisper erzwingen
 ```
 
-### Hilfsmodule von `arty.py`
+### 3️⃣ `arty.py` - Chat with your artist
 
 `arty.py` ist der reguläre Einstiegspunkt. Es nutzt `fetch_artist_data.py` zum Aufbau der Wissensbasis und `artist_chat.py` zum Start des Chats. Die Hilfsmodule können bei Bedarf auch einzeln ausgeführt werden.
 
@@ -234,7 +234,7 @@ python artist_chat.py "/home/dein_name/Musik/Miley Cyrus"
 
 *(Beenden des Chats mit `exit`, `quit` oder `q`.)*
 
-### `smiley.py` – Der „Love-Compass“ & Gephi-Netzwerk
+### 4️⃣ `smiley.py` – Artist-Mindset-Analysis & Gephi-Artists-Network
 
 `smiley.py` untersucht die Wissensbasen all deiner Künstler unter einer philosophischen Leitfrage: *Wie gehen Popsongs mit der Desillusionierung von Liebe um?*
 Jeder Künstler wird auf der Hauptachse **`love_compass`** eingeordnet (**`Idolatrie`**, **`Glaube`** oder **`Entzug`**) sowie nach Facetten wie `ex_stance`, `conflict_style` und kontrollierten `ethical_practices` profiliert.
