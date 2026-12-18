@@ -280,7 +280,7 @@ python smiley.py --rebuild
 
 © Berlin 2026 **André Renis**
 
-**`looki.py`** – *Dedicated to Young Miko, her saying "looki" 🎵*
+* **`looki.py`** – *Dedicated to Young Miko, her saying "looki" 🎵*
 
 * **`tipsy.py`** – *Dedicated to Nicki Nicole Music 🎤 – ¡Viva la música sin fronteras! 🌎*
 
