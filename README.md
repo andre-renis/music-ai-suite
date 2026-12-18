@@ -278,12 +278,12 @@ python smiley.py --rebuild
 
 ## 💖 Credits & Widmungen
 
-© 2026 **André Renis**
+© Berlin 2026 **André Renis**
 
-* **`looki.py`** – *Dedicated to Young Miko, her saying "looki" 🎵*
+**`looki.py`** – *Dedicated to Young Miko, her saying "looki" 🎵*
 
 * **`tipsy.py`** – *Dedicated to Nicki Nicole Music 🎤 – ¡Viva la música sin fronteras! 🌎*
 
-* **`arty.py`** – *Dedicated to Ariana Grande ✨*
+* **`arty.py`** – *Dedicated to nomen est omen Ariana Grande ✨*
 
-* **`smiley.py`** – *Dedicated to works of Miley Cyrus 💖*
+* **`smiley.py`** – *Dedicated to works of Miley Cyrus (And: Let's Dance!) 💖*
