@@ -33,9 +33,10 @@ _Fun facts: Jedes Smartphone nicht älter als ca. 20 Jahre hat die gleiche Klang
 ![arty](screens/arty..png)
 
 
-4. **`smiley.py` – Daten auswerten:** Liest die `_ki_wissen/`-Ordner der Künstler aus, erstellt pro Künstler ein Kompass-Profil und exportiert unter anderem eine CSV sowie ein Netzwerk aller Künstler deiner Sammlung für **Gephi**.
+4. **`smiley.py` – Daten auswerten:** Liest die `_ki_wissen/`-Ordner der Künstler aus, erstellt pro Künstler ein Kompass-Profil (LOVE.AXIS) und exportiert unter anderem eine CSV sowie ein Netzwerk aller Künstler deiner Sammlung für **Gephi**.
 
-Die Übergaben zwischen Album-Download, Lyrics-Verarbeitung, Künstlerwissen und Auswertung sind noch nicht zu einer einzigen Pipeline verbunden. Aktuell startest du die Schritte selbst; `arty.py` übernimmt automatisch nur das Sammeln der Künstlerdaten und den anschließenden Chat. Die Grafik zeigt Main und secondary Axis für sieben Künstler, deren Zusammenhang, interaktiv 3D. 
+Die Übergaben zwischen Album-Download, Lyrics-Verarbeitung, Künstlerwissen und Auswertung sind noch nicht zu einer einzigen Pipeline verbunden. Aktuell startest du die Schritte selbst; `arty.py` übernimmt automatisch nur das Sammeln der Künstlerdaten und den anschließenden Chat. Die Grafik zeigt Main und secondary Axis für sieben Künstler, deren Zusammenhang, interaktiv 3D.
+Die LOVE.AXIS muss bei jeder Veränderung neu durch das Material gehen. 
 
 
 ![smiley](screens/simley.png
@@ -77,6 +78,7 @@ Damit Audio/Video umgewandelt und lokale KI-Modelle ausgeführt werden können, 
      ollama serve
      ollama pull llama3.2:3b
      ```
+_Hinweis: Dauert (nur einmal) je nach Modell, mehrere GB's_ 
 
 ### Schritt B: Repository klonen & virtuelle Umgebung (`venv`) einrichten
 
