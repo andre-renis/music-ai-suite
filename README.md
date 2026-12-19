@@ -4,7 +4,7 @@
 
 🔗 **Repository:** [github.com/andre-renis/music-ai-suite](https://github.com/andre-renis/music-ai-suite)
 
-Die **Music AI Suite** verwandelt einen Musikordner auf deiner Festplatte in eine lokale Wissens- und Forschungsdatenbank. Sie lädt Alben herunter, transkribiert und übersetzt Lyrics, ermöglicht Chats mit Künstlern und kartiert deren „Liebes-Kompass“ für **Gephi**.
+Die **Music AI Suite** verwandelt einen Musikordner auf deiner Festplatte in eine lokale Wissens- und Forschungsdatenbank. Sie lädt Alben herunter, transkribiert und übersetzt Lyrics, ermöglicht Chats mit Künstlern und kartiert deren „Love-Axis“ für **Gephi**, d.h. der persönliche Umgang mit Entäuschung von Liebe. 
 
 ## 🗺️ Die Werkzeuge & der Workflow im Überblick
 
@@ -192,7 +192,7 @@ export GEMINI_API_KEY="dein_api_key"
 python looki.py --generate "Top 3 albums from Joan Osborne" --provider gemini
 ```
 
-Das Modell `gemini-4-hydrogen` ist laut aktueller [Google-Preisliste](https://ai.google.dev/gemini-api/docs/pricing) im kostenlosen Tarif verfügbar; es gelten modellabhängige Limits. Bei kostenlosen Anfragen können Prompts und Antworten zur Verbesserung von Google-Produkten verwendet werden. Gemini kann weiterhin falsche Albumangaben vorschlagen; prüfe daher Titel und Playlist-URLs vor dem Download.
+Das Modell `gemini-4-hydrogen` ist laut aktueller [Google-Preisliste](https://ai.google.dev/gemini-api/docs/pricing) im kostenlosen Tarif verfügbar; es gelten modellabhängige Limits. Gemini kann weiterhin falsche Albumangaben vorschlagen; prüfe daher Titel und Playlist-URLs vor dem Download. Besser ist das manuelle heraussuchen der korrekten URLs. 
 
 *Bereits heruntergeladene Alben werden beim nächsten Durchlauf automatisch erkannt und übersprungen.*
 
@@ -248,6 +248,7 @@ python smiley.py --artist "Robbie Williams"
 
 # Einen einzelnen Song isoliert testen (ohne Künstler-Durchschnitt):
 python smiley.py --song "Angels" --artist "Robbie Williams"
+# Main-Axis von Angels sollte 'Glaube' sein auch wenn das Künstlerprofil 'Entzug' (Entsagung) herausfiltert
 
 # Nur den aktuellen Zwischenstand im Terminal anzeigen:
 python smiley.py --report
@@ -272,7 +273,7 @@ python smiley.py --rebuild
 
 * **`HTTP Error 403` bei `looki.py`:** YouTube blockiert vereinzelt Downloads ohne Anmeldung. Stelle sicher, dass `yt-dlp` aktuell ist (`pip install -U yt-dlp`).
 
-* **Langsame Verarbeitung bei `tipsy.py` oder `smiley.py`:** Ohne NVIDIA-Grafikkarte (CUDA) laufen Whisper und die lokalen Embeddings auf dem Prozessor (CPU). Das funktioniert problemlos, braucht bei vielen Alben oder dem `medium`-Modell aber etwas Geduld.
+* **Langsame Verarbeitung bei `tipsy.py` oder `smiley.py`:** Ohne NVIDIA-Grafikkarte (CUDA) laufen Whisper und die lokalen Embeddings auf dem Prozessor (CPU). Das funktioniert problemlos, braucht bei vielen Alben oder dem `medium`-Modell aber etwas Geduld. Je mehr GPU/TPU desto größere Modelle können verwendet werden (Bedarf der Anpassung jeweils). 
 
 * **Künstler wird von `smiley.py` nicht gefunden:** Prüfe, ob im Künstlerordner bereits der Unterordner `_ki_wissen` existiert (wird durch `fetch_artist_data.py` angelegt).
 
@@ -280,12 +281,12 @@ python smiley.py --rebuild
 
 © Berlin 2026 **André Renis**
 
-* **`looki.py`** – *Dedicated to Young Miko, her saying "looki" 🎵*
+* **`looki.py`** – *Dedicated to artista Young Miko, her [classy](https://youtu.be/cD5T1Y4b7wA?si=nQhcY_k6VzIyXIjS) saying "looki" 🎵* 
 
-* **`tipsy.py`** – *Dedicated to Nicki Nicole Music 🎤 – ¡Viva la música sin fronteras! 🌎*
+* **`tipsy.py`** – *Dedicado a la belleza de la música de [Nicki Nicole](https://youtu.be/kh1sF-sbkbw?si=Lc9zmRxETImM4Yk9) 🎤 – ¡Viva la música sin fronteras! 🌎*
 
-* **`arty.py`** – *Dedicated to nomen est omen Ariana Grande ✨*
+* **`arty.py`** – *Dedicated to 'nomen est omen' Ariana Grande (["State of Mind"](https://youtu.be/ffxKSjUwKdU?si=jt1JgWGrIvQ8Xh8s))✨*
 
-* **`smiley.py`** – *Dedicated to works of Miley Cyrus (and: [Let's Dance!](https://youtu.be/PqFYaR7XB9M?si=KZ8CUg-OValGKTnB)) 💖*
+* **`smiley.py`** – *Dedicated to the incredible works of Miley Cyrus ([Let's Dance (?!)](https://youtu.be/PqFYaR7XB9M?si=KZ8CUg-OValGKTnB)) 💖*
 
-* **AI assistance** – GitHub Copilot, DeepSeek, and Google Gemini.
+**AI assistance** – Copilot, DeepSeek and Gemini
