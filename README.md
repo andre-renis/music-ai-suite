@@ -28,9 +28,9 @@ Der geplante Ablauf verbindet vier Hauptwerkzeuge. Er ist noch nicht vollständi
 ![arty](screens/arty..png)
 
 
-4. **`smiley.py` – Daten auswerten:** Liest die `_ki_wissen/`-Ordner der Künstler aus, erstellt pro Künstler ein Kompass-Profil und exportiert unter anderem eine CSV sowie ein Netzwerk für **Gephi**.
+4. **`smiley.py` – Daten auswerten:** Liest die `_ki_wissen/`-Ordner der Künstler aus, erstellt pro Künstler ein Kompass-Profil und exportiert unter anderem eine CSV sowie ein Netzwerk aller Künstler deiner Sammlung für **Gephi**.
 
-Die Übergaben zwischen Album-Download, Lyrics-Verarbeitung, Künstlerwissen und Auswertung sind noch nicht zu einer einzigen Pipeline verbunden. Aktuell startest du die Schritte selbst; `arty.py` übernimmt automatisch nur das Sammeln der Künstlerdaten und den anschließenden Chat.
+Die Übergaben zwischen Album-Download, Lyrics-Verarbeitung, Künstlerwissen und Auswertung sind noch nicht zu einer einzigen Pipeline verbunden. Aktuell startest du die Schritte selbst; `arty.py` übernimmt automatisch nur das Sammeln der Künstlerdaten und den anschließenden Chat. Die Grafik zeigt Main und secondary Axis für sieben Künstler, deren Zusammenhang. 
 
 
 ![smiley](screens/simley.png
