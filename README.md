@@ -32,6 +32,10 @@ Der geplante Ablauf verbindet vier Hauptwerkzeuge. Er ist noch nicht vollständi
 
 Die Übergaben zwischen Album-Download, Lyrics-Verarbeitung, Künstlerwissen und Auswertung sind noch nicht zu einer einzigen Pipeline verbunden. Aktuell startest du die Schritte selbst; `arty.py` übernimmt automatisch nur das Sammeln der Künstlerdaten und den anschließenden Chat.
 
+
+![smiley](screens/simley.png
+)
+
 ## 🛠️ 1. Schritt-für-Schritt-Installation (Für Einsteiger)
 
 ### Schritt A: Externe System-Programme installieren
