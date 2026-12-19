@@ -10,7 +10,9 @@ Die **Music AI Suite** verwandelt einen Musikordner auf deiner Festplatte in ein
 
 Der geplante Ablauf verbindet vier Hauptwerkzeuge. Er ist noch nicht vollständig automatisiert: Einige Übergaben und Arbeitsschritte erfolgen manuell.
 
-1. **`looki.py` – Alben vorbereiten und herunterladen:** Liest `albums.csv` und lädt die eingetragenen YouTube-Playlists als getaggte MP3s herunter. Auf Wunsch erzeugt es mit `--generate` eine Vorschlagsdatei `albums_generated.csv`; die Vorschläge werden geprüft und bei Bedarf manuell nach `albums.csv` übernommen.
+1. **`looki.py` – Alben vorbereiten und herunterladen:** Liest `albums.csv` und lädt die eingetragenen YouTube-Playlists als getaggte MP3s herunter. Auf Wunsch erzeugt es mit `--generate` eine Vorschlagsdatei `albums_generated.csv`; die Vorschläge werden geprüft und bei Bedarf manuell nach `albums.csv` übernommen. Die Alben dienen Experementier- bzw, Testzwecken. Die max. Quality (eher selten) von yt-dlp liegt bei 192kb/s, das ist gerade mal die Hälfte von guten mp3's, also LP/CD rips oder official downloads. 
+
+Fun fact: Jedes Smartphone nicht älter als ca. 20 Jahre hat die gleiche Klangqualität wie das neueste Modell. Gute Kopfhörer hat übrigens auch nicht der derzeitige Markt erfunden.    
 
 
 ![looki](screens/looki.png)
