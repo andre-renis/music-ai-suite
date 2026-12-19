@@ -220,7 +220,7 @@ python tipsy.py song.mp3 en medium --force-whisper  # Online-Datenbank überspri
 
 ```bash
 # Wichtig: Als Argument wird der Pfad zum Künstlerordner übergeben!
-python fetch_artist_data.py "/home/dein_name/Musik/Miley Cyrus"
+python fetch_artist_data.py "/home/dein_name/Musik/Ariana Grande"
 ```
 
 `artist_chat.py` liest die Texte aus `<Künstler>/_ki_wissen/` ein, erstellt einen lokalen Vektor-Index (`BAAI/bge-small-en-v1.5`) und verbindet sich mit **Ollama** (`llama3.2:3b`). Normalerweise startest du diesen Chat über `arty.py`.
@@ -229,7 +229,7 @@ Liest alle Texte aus `<Künstler>/_ki_wissen/` ein, erstellt einen lokalen Vekto
 
 ```bash
 # Voraussetzung: 'ollama serve' läuft im Hintergrund
-python artist_chat.py "/home/dein_name/Musik/Miley Cyrus"
+python artist_chat.py "/home/dein_name/Musik/Ariana Grande"
 ```
 
 *(Beenden des Chats mit `exit`, `quit` oder `q`.)*
