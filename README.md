@@ -10,11 +10,10 @@ Die **Music AI Suite** verwandelt einen Musikordner auf deiner Festplatte in ein
 
 Der geplante Ablauf verbindet vier Hauptwerkzeuge. Er ist noch nicht vollständig automatisiert: Einige Übergaben und Arbeitsschritte erfolgen manuell.
 
-1. **`looki.py` – Alben vorbereiten und herunterladen:** Liest `albums.csv` und lädt die eingetragenen YouTube-Playlists als getaggte MP3s herunter. Auf Wunsch erzeugt es mit `--generate` eine Vorschlagsdatei `albums_generated.csv`; die Vorschläge werden geprüft und bei Bedarf manuell nach `albums.csv` übernommen. Die Alben dienen Experementier- bzw, Testzwecken. Die max. Quality (leider eher selten) von yt-dlp liegt bei 192kb/s, das ist gerade mal die Hälfte von guten mp3's, also LP/CD rips oder official downloads. 
+1. **`looki.py` – Alben vorbereiten und herunterladen:** Liest `albums.csv` und lädt die eingetragenen YouTube-Playlists als getaggte MP3s herunter. Auf Wunsch erzeugt es mit `--generate` eine Vorschlagsdatei `albums_generated.csv`; die Vorschläge werden geprüft und bei Bedarf manuell nach `albums.csv` übernommen. Die Alben dienen Experementier- bzw, Testzwecken. Die max. Quality (leider eher selten) von yt-dlp liegt bei 192kb/s, das ist gerade mal die Hälfte von guten (384kb/s) mp3's, also LP/CD rips oder official downloads. 
 
-Looki kann dir eine `albums_generated.csv` erstellen zu beliebigen Themen. Most iconic metal records. Best reggae albums of all times. Worst albums from The Rolling Stones etc. 
+Looki kann dir eine `albums_generated.csv` erstellen zu beliebigen Themen. Most iconic metal records. Best reggae albums of all times. Worst albums from The Rolling Stones etc. Dafür wird Youtube durchsucht, nach URL's mit _playlist=._ 
 
-Dafür wird Youtube durchsucht, nach URL's mit playlist=. Das sind i.d.R. offizielle Alben wenn sie den Suchkriterien entsprechen. 
 
 _Fun facts: Jedes Smartphone nicht älter als ca. 20 Jahre hat die gleiche Klangqualität wie das neueste Modell. Gute Kopfhörer hat auch nicht der derzeitige Markt erst erfunden. Kabel klingen weit besser als bluetooth._    
 
@@ -28,7 +27,7 @@ _Fun facts: Jedes Smartphone nicht älter als ca. 20 Jahre hat die gleiche Klang
 ![tipsy](screens/tipsy.png)
 
 
-3. **`arty.py` – Haupteinstieg für Künstlerwissen und Chat:** Nimmt einen Künstlerordner entgegen. Wenn dort noch keine Text-Wissensbasis liegt, sammelt `arty.py` Lyrics, Wikipedia-Biografie und YouTube-Interviews in `<Künstler>/_ki_wissen/` und startet anschließend den lokalen Künstler-Chat. Dabei nutzt es `fetch_artist_data.py` zum Sammeln und `artist_chat.py` für den Chat; bei Interviews ohne Untertitel kann der Sammler `tipsy.py` zur Transkription verwenden. Derzeit werden die top5 interviews auf YT verwendet. Die Anzahl kann man in `arty.py` auch erhöhen. 
+3. **`arty.py` – Haupteinstieg für Künstlerwissen und Chat:** Nimmt einen Künstlerordner entgegen. Wenn dort noch keine Text-Wissensbasis liegt, sammelt `arty.py` Lyrics, Wikipedia-Biografie und YouTube-Interviews in `<Künstler>/_ki_wissen/` und startet anschließend den lokalen Künstler-Chat. Dabei nutzt es `fetch_artist_data.py` zum Sammeln und `artist_chat.py` für den Chat; bei Interviews ohne Untertitel kann der Sammler `tipsy.py` zur Transkription verwenden. Derzeit werden die top5 interviews auf YT verwendet. Die Anzahl kann man in `arty.py` auch erhöhen.
 
 
 ![arty](screens/arty..png)
