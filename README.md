@@ -4,27 +4,31 @@
 
 🔗 **Repository:** [github.com/andre-renis/music-ai-suite](https://github.com/andre-renis/music-ai-suite)
 
-Die **Music AI Suite** verwandelt einen Musikordner auf deiner Festplatte in eine lokale Wissens- und Forschungsdatenbank. Sie lädt Alben herunter, transkribiert und übersetzt Lyrics, ermöglicht Chats mit Künstlern und kartiert deren „Love-Axis“ für **Gephi**, d.h. der persönliche Umgang mit Entäuschung von Liebe. Diese Love-Axis des Künstlers wird verbunden und interaktiv dargestellt/gewichtet mit der Axis der anderen Künstler deiner Sammlung. 
+Die **Music AI Suite** verwandelt einen Musikordner auf deiner Festplatte in eine lokale Wissens- und Forschungsdatenbank. Sie lädt Alben herunter, transkribiert und übersetzt Lyrics, ermöglicht Chats mit Künstlern und kartiert deren „Love-Axis“ für **Gephi**, d.h. der persönliche Umgang mit Entäuschung von Liebe. (Nur wenige Künstler schreiben über die 'glückliche' Zeit, meist ist es die pastens perspective.) Diese Love-Axis des Künstlers wird verbunden und interaktiv dargestellt/gewichtet mit der Axis der anderen Künstler deiner Sammlung. Die Möglichkeiten der Auswertung der strukturierten, wissenschaftlichen Datensammlung sind vielfältig. 
 
 ## 🗺️ Die Werkzeuge & der Workflow im Überblick
 
 Der geplante Ablauf verbindet vier Hauptwerkzeuge. Er ist noch nicht vollständig automatisiert: Einige Übergaben und Arbeitsschritte erfolgen manuell.
 
-1. **`looki.py` – Alben vorbereiten und herunterladen:** Liest `albums.csv` und lädt die eingetragenen YouTube-Playlists als getaggte MP3s herunter. Auf Wunsch erzeugt es mit `--generate` eine Vorschlagsdatei `albums_generated.csv`; die Vorschläge werden geprüft und bei Bedarf manuell nach `albums.csv` übernommen. Die Alben dienen Experementier- bzw, Testzwecken. Die max. Quality (eher selten) von yt-dlp liegt bei 192kb/s, das ist gerade mal die Hälfte von guten mp3's, also LP/CD rips oder official downloads. 
+1. **`looki.py` – Alben vorbereiten und herunterladen:** Liest `albums.csv` und lädt die eingetragenen YouTube-Playlists als getaggte MP3s herunter. Auf Wunsch erzeugt es mit `--generate` eine Vorschlagsdatei `albums_generated.csv`; die Vorschläge werden geprüft und bei Bedarf manuell nach `albums.csv` übernommen. Die Alben dienen Experementier- bzw, Testzwecken. Die max. Quality (leider eher selten) von yt-dlp liegt bei 192kb/s, das ist gerade mal die Hälfte von guten mp3's, also LP/CD rips oder official downloads. 
 
-Fun fact: Jedes Smartphone nicht älter als ca. 20 Jahre hat die gleiche Klangqualität wie das neueste Modell. Gute Kopfhörer hat übrigens auch nicht der derzeitige Markt erfunden.    
+Looki kann dir eine `albums_generated.csv` erstellen zu beliebigen Themen. Most iconic metal records. Best reggae albums of all times. Worst albums from The Rolling Stones etc. 
+
+Dafür wird Youtube durchsucht, nach URL's mit playlist=. Das sind i.d.R. offizielle Alben wenn sie den Suchkriterien entsprechen. 
+
+_Fun facts: Jedes Smartphone nicht älter als ca. 20 Jahre hat die gleiche Klangqualität wie das neueste Modell. Gute Kopfhörer hat auch nicht der derzeitige Markt erst erfunden. Kabel klingen weit besser als bluetooth._    
 
 
 ![looki](screens/looki.png)
 
 
-2. **`tipsy.py` – Lyrics bearbeiten:** Verarbeitet Musikdateien oder Videos, sucht verfügbare Lyrics und transkribiert bei Bedarf lokal mit Whisper. Lyrics und Übersetzungen können in Dateien und MP3-Tags gespeichert werden.
+2. **`tipsy.py` – Lyrics bearbeiten:** Verarbeitet Musikdateien oder Videos, sucht verfügbare Lyrics und transkribiert bei Bedarf lokal mit Whisper. Lyrics und Übersetzungen können in Dateien und MP3-Tags gespeichert werden. Das zugrunde liegende lokale Sprachmodell, whisper, unterstützt **99+ Sprachen** und Idiome. Tipsy benötigt für flüssiges Arbeiten viel CPU/GPU und RAM. Funktioniert je nach modell auch auf schwächeren Rechnern, dauert aber bei vielen Alben (overnight processes). 
 
 
 ![tipsy](screens/tipsy.png)
 
 
-3. **`arty.py` – Haupteinstieg für Künstlerwissen und Chat:** Nimmt einen Künstlerordner entgegen. Wenn dort noch keine Text-Wissensbasis liegt, sammelt `arty.py` Lyrics, Wikipedia-Biografie und YouTube-Interviews in `<Künstler>/_ki_wissen/` und startet anschließend den lokalen Künstler-Chat. Dabei nutzt es `fetch_artist_data.py` zum Sammeln und `artist_chat.py` für den Chat; bei Interviews ohne Untertitel kann der Sammler `tipsy.py` zur Transkription verwenden.
+3. **`arty.py` – Haupteinstieg für Künstlerwissen und Chat:** Nimmt einen Künstlerordner entgegen. Wenn dort noch keine Text-Wissensbasis liegt, sammelt `arty.py` Lyrics, Wikipedia-Biografie und YouTube-Interviews in `<Künstler>/_ki_wissen/` und startet anschließend den lokalen Künstler-Chat. Dabei nutzt es `fetch_artist_data.py` zum Sammeln und `artist_chat.py` für den Chat; bei Interviews ohne Untertitel kann der Sammler `tipsy.py` zur Transkription verwenden. Derzeit werden die top5 interviews auf YT verwendet. Die Anzahl kann man in `arty.py` auch erhöhen. 
 
 
 ![arty](screens/arty..png)
