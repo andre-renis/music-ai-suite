@@ -12,21 +12,21 @@ Der geplante Ablauf verbindet vier Hauptwerkzeuge. Er ist noch nicht vollständi
 
 1. **`looki.py` – Alben vorbereiten und herunterladen:** Liest `albums.csv` und lädt die eingetragenen YouTube-Playlists als getaggte MP3s herunter. Auf Wunsch erzeugt es mit `--generate` eine Vorschlagsdatei `albums_generated.csv`; die Vorschläge werden geprüft und bei Bedarf manuell nach `albums.csv` übernommen.
 
-<br>
+
 ![looki](screens/looki.png)
-<br>
+
 
 2. **`tipsy.py` – Lyrics bearbeiten:** Verarbeitet Musikdateien oder Videos, sucht verfügbare Lyrics und transkribiert bei Bedarf lokal mit Whisper. Lyrics und Übersetzungen können in Dateien und MP3-Tags gespeichert werden.
 
-<br>
+
 ![tipsy](screens/tipsy.png)
-<br>
+
 
 3. **`arty.py` – Haupteinstieg für Künstlerwissen und Chat:** Nimmt einen Künstlerordner entgegen. Wenn dort noch keine Text-Wissensbasis liegt, sammelt `arty.py` Lyrics, Wikipedia-Biografie und YouTube-Interviews in `<Künstler>/_ki_wissen/` und startet anschließend den lokalen Künstler-Chat. Dabei nutzt es `fetch_artist_data.py` zum Sammeln und `artist_chat.py` für den Chat; bei Interviews ohne Untertitel kann der Sammler `tipsy.py` zur Transkription verwenden.
 
-<br>
+
 ![arty](screens/arty..png)
-<br>
+
 
 4. **`smiley.py` – Daten auswerten:** Liest die `_ki_wissen/`-Ordner der Künstler aus, erstellt pro Künstler ein Kompass-Profil und exportiert unter anderem eine CSV sowie ein Netzwerk für **Gephi**.
 
