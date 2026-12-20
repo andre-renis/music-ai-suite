@@ -20,7 +20,7 @@ Looki kann dir eine `albums_generated.csv` erstellen zu beliebigen Themen.  Daf�
 ![looki](screens/looki.png)
 
 
-### 2. `tipsy.py` – Lyrics bearbeiten
+### 2. `tipsy.py` – Lyrics transkibieren und übersetzen (99+ Sprachen)
 
 Verarbeitet Musikdateien oder Videos, sucht verfügbare Lyrics und transkribiert bei Bedarf lokal mit Whisper. Lyrics und Übersetzungen können in Dateien und MP3-Tags gespeichert werden. Das zugrunde liegende lokale Sprachmodell, whisper, unterstützt **99+ Sprachen** und Idiome. Tipsy benötigt für flüssiges Arbeiten viel CPU/GPU und RAM. Funktioniert je nach modell auch auf schwächeren Rechnern, dauert aber bei vielen Alben (overnight processes).
 
