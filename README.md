@@ -4,7 +4,7 @@
 
 🔗 **Repository:** [github.com/andre-renis/music-ai-suite](https://github.com/andre-renis/music-ai-suite)
 
-Die **Music AI Suite** verwandelt einen Musikordner auf deiner Festplatte in eine lokale Wissens- und Forschungsdatenbank. Sie lädt Alben herunter, transkribiert und übersetzt Lyrics, ermöglicht Chats mit Künstlern und kartiert deren „Love-Axis“ für **Gephi**, d.h. der persönliche Umgang mit Entäuschung von Liebe. (Nur wenige Künstler schreiben über die 'glückliche' Zeit, meist ist es die pastens perspective.) Diese Love-Axis des Künstlers wird verbunden und interaktiv dargestellt/gewichtet mit der Axis der anderen Künstler deiner Sammlung. Die Möglichkeiten der Auswertung der strukturierten, wissenschaftlichen Datensammlung sind vielfältig. 
+Die **Music AI Suite** verwandelt einen Musikordner auf deiner Festplatte in eine lokale Wissens- und Forschungsdatenbank. Sie lädt Alben herunter, transkribiert und übersetzt Lyrics, ermöglicht Chats mit Künstlern und kartiert deren „Love-Axis“ für **Gephi**, d.h. der persönliche Umgang mit Entäuschung von Liebe. Diese Love-Axis des Künstlers wird verbunden und interaktiv dargestellt/gewichtet mit der Axis der anderen Künstler deiner Sammlung. Die Möglichkeiten der Auswertung der strukturierten Datensammlung sind vielfältig. 
 
 ## 🗺️ Die Werkzeuge & der Workflow im Überblick
 
@@ -14,10 +14,7 @@ Der geplante Ablauf verbindet vier Hauptwerkzeuge. Er ist noch nicht vollständi
 
 Liest `albums.csv` und lädt die eingetragenen YouTube-Playlists als getaggte MP3s herunter. Auf Wunsch erzeugt es mit `--generate` eine Vorschlagsdatei `albums_generated.csv`; die Vorschläge werden geprüft und bei Bedarf manuell nach `albums.csv` übernommen. Die Alben dienen Experementier- bzw, Testzwecken. Die max. Quality (leider eher selten) von yt-dlp liegt bei 192kb/s, das ist gerade mal die Hälfte von guten (384kb/s) mp3's, also LP/CD rips oder official downloads.
 
-Looki kann dir eine `albums_generated.csv` erstellen zu beliebigen Themen. Most iconic metal records. Best reggae albums of all times. Worst albums from The Rolling Stones etc. Dafür wird Youtube durchsucht, nach URL's mit _playlist=._ 
-
-
-_Fun facts: Jedes Smartphone nicht älter als ca. 20 Jahre hat die gleiche Klangqualität wie das neueste Modell. Gute Kopfhörer hat auch nicht der derzeitige Markt erst erfunden. Kabel klingen weit besser als bluetooth._    
+Looki kann dir eine `albums_generated.csv` erstellen zu beliebigen Themen.  Dafür wird Youtube durchsucht, nach URL's mit _playlist=._ 
 
 
 ![looki](screens/looki.png)
