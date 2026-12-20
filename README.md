@@ -12,7 +12,7 @@ Der geplante Ablauf verbindet vier Hauptwerkzeuge. Er ist noch nicht vollständi
 
 ### 1. `looki.py` – Alben vorbereiten und herunterladen
 
-Liest `albums.csv` und lädt die eingetragenen YouTube-Playlists als getaggte MP3s herunter. Auf Wunsch erzeugt es mit `--generate` eine Vorschlagsdatei `albums_generated.csv`; die Vorschläge werden geprüft und bei Bedarf manuell nach `albums.csv` übernommen. Die Alben dienen Experementier- bzw, Testzwecken. Die max. Quality (leider eher selten) von yt-dlp liegt bei 192kb/s, das ist gerade mal die Hälfte von guten (384kb/s) mp3's, also LP/CD rips oder official downloads.
+Liest `albums.csv` und lädt die eingetragenen YouTube-Playlists als getaggte MP3s herunter. Auf Wunsch erzeugt es mit `--generate` eine Vorschlagsdatei `albums_generated.csv`; die Vorschläge werden geprüft und bei Bedarf manuell nach `albums.csv` übernommen. Die Alben dienen Experementier- bzw, Testzwecken. Die max. Quality von yt-dlp liegt bei 192kb/s, das ist die Hälfte von guten (384kb/s) mp3's, also LP/CD rips oder official downloads.
 
 Looki kann dir eine `albums_generated.csv` erstellen zu beliebigen Themen.  Dafür wird Youtube durchsucht, nach URL's mit _playlist=._ 
 
@@ -43,7 +43,7 @@ Liest die `_ki_wissen/`-Ordner der Künstler aus, erstellt pro Künstler ein Kom
 > **Aktueller Stand der Integration:** Die Werkzeuge bilden noch keine gemeinsame Pipeline. `tipsy.py` sammelt Lyrics, `looki.py` schreibt vorhandene Lyrics in MP3-Tags. Diese Daten werden derzeit weder von `tipsy.py` noch von `arty.py` automatisch weiterverwendet. `arty.py` sammelt Künstlerwissen separat aus Lyrics, Wikipedia und YouTube-Interviews. Die Schritte zwischen den Werkzeugen startest du manuell.
 
 Die Grafik zeigt Main und secondary Axis für sieben Künstler, deren Zusammenhang, interaktiv 3D.
-Die LOVE.AXIS muss bei jeder Veränderung neu durch das Material gehen. 
+Die Love-Axis muss bei Veränderung neu durch das Material gehen. 
 
 
 ![smiley](screens/simley.png
@@ -310,13 +310,5 @@ python smiley.py --rebuild
 ## 💖 Credits & Widmungen
 
 © Berlin 2026 **André Renis**
-
-* **`looki.py`** – *Dedicated to artista Young Miko, her [classy](https://youtu.be/cD5T1Y4b7wA?si=nQhcY_k6VzIyXIjS) saying "looki" 🎵* 
-
-* **`tipsy.py`** – *Dedicado a la belleza de la música de [Nicki Nicole](https://youtu.be/kh1sF-sbkbw?si=Lc9zmRxETImM4Yk9) 🎤 – ¡Viva la música sin fronteras! 🌎*
-
-* **`arty.py`** – *Dedicated to 'nomen est omen' Ariana Grande (["State of Mind"](https://youtu.be/ffxKSjUwKdU?si=jt1JgWGrIvQ8Xh8s))✨*
-
-* **`smiley.py`** – *Dedicated to the incredible works of Miley Cyrus ([Let's Dance (?!)](https://youtu.be/PqFYaR7XB9M?si=KZ8CUg-OValGKTnB)) 💖*
 
 **AI assistance** – Copilot, DeepSeek and Gemini
