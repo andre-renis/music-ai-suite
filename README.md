@@ -22,7 +22,7 @@ Looki kann dir eine `albums_generated.csv` erstellen zu beliebigen Themen.  Daf�
 
 ### 2. `tipsy.py` – Lyrics transkribieren und übersetzen (99+ Sprachen)
 
-Verarbeitet Musikdateien oder Videos, sucht verfügbare Lyrics und transkribiert bei Bedarf lokal mit Whisper. Lyrics und Übersetzungen können in Dateien und MP3-Tags gespeichert werden. Das zugrunde liegende lokale Sprachmodell, whisper, unterstützt **99+ Sprachen** und Idiome. Tipsy benötigt für flüssiges Arbeiten viel CPU/GPU und RAM. Funktioniert je nach modell auch auf schwächeren Rechnern, dauert aber bei vielen Alben (overnight processes).
+Verarbeitet Musikdateien oder Videos, sucht verfügbare Lyrics und transkribiert bei Bedarf lokal mit Whisper. Lyrics und Übersetzungen können in Dateien und MP3-Tags gespeichert werden. Das zugrunde liegende lokale Sprachmodell, Whisper, unterstützt **99+ Sprachen** und Idiome. Tipsy benötigt für flüssiges Arbeiten viel CPU/GPU und RAM. Funktioniert je nach Modell auch auf schwächeren Rechnern, dauert aber bei vielen Alben (overnight processes).
 
 
 ![tipsy](screens/tipsy.png)
@@ -36,7 +36,7 @@ Nimmt einen Künstlerordner entgegen. Wenn dort noch keine Text-Wissensbasis lie
 ![arty](screens/arty..png)
 
 
-### 4. `smiley.py` – Daten auswerten
+### 4. `smiley.py` – Zusammenhäge verstehen
 
 Liest die `_ki_wissen/`-Ordner der Künstler aus, erstellt pro Künstler ein Kompass-Profil (LOVE.AXIS) und exportiert unter anderem eine CSV sowie ein Netzwerk aller Künstler deiner Sammlung für **Gephi**.
 
