@@ -321,4 +321,4 @@ smiley is dedicated to music of **Miley Cyrus**
 
 **AI assistance** – Copilot, DeepSeek and Gemini
 
-P.S.: The project is still a work in progres, pls stay tuned
+P.S.: The project is still a work in progress, current plan: making the LOVE.AXIS editable and unique
