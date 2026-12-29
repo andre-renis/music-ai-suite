@@ -12,9 +12,12 @@ Der geplante Ablauf verbindet vier Hauptwerkzeuge. Er ist noch nicht vollständi
 
 ### 1. `looki.py` – Alben vorbereiten und herunterladen
 
-Liest `albums.csv` und lädt die eingetragenen YouTube-Playlists (via yt-dlp) als getaggte MP3s herunter. Auf Wunsch erzeugt es mit `--generate` eine Vorschlagsdatei `albums_generated.csv`; die Vorschläge werden geprüft und bei Bedarf manuell nach `albums.csv` übernommen. Die Alben dienen Experimentier- bzw, Testzwecken zur Auswertung. Die max. Quality von yt-dlp liegt bei 192kb/s, das ist die Hälfte von guten (384kb/s) mp3's, also LP/CD rips oder official downloads. Es werden derzeit nur die Lyrics ausgewertet.
+Liest `albums.csv` und lädt die eingetragenen YouTube-Playlists (via yt-dlp) als getaggte MP3s herunter. Auf Wunsch erzeugt es mit `--generate` eine Vorschlagsdatei `albums_generated.csv`; die Vorschläge werden geprüft und bei Bedarf manuell nach `albums.csv` übernommen. Die Alben dienen Experimentier- bzw, Testzwecken. Die max. Quality von yt-dlp liegt bei 192kb/s, das ist die Hälfte von guten (384kb/s) mp3's, also LP/CD rips oder official downloads. Es werden deshalb derzeit nur die Lyrics ausgewertet.
 
-Looki kann dir eine `albums_generated.csv` erstellen zu beliebigen musikalischen Themen. 
+Looki kann dir eine `albums_generated.csv` erstellen zu beliebigen musikalischen Themen. Like:
+"Worst albums of The Rolling Stones"
+"TOP3 Albums having hate as main subject"
+"I love myself, why should I love U"
 
 ![looki](screens/looki.png)
 
