@@ -308,7 +308,7 @@ python smiley.py --rebuild
 
 ## 💖 Credits & Widmungen
 
-© Berlin 2026 **André Renis**
+© **André Giancarlo Renis** Berlin 2026
 
 looki is dedicated to music of Young Miko
 tipsy is dedicated to music of Nicki Nicole
