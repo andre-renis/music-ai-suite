@@ -17,7 +17,7 @@ ZWECK:   Kartiert, wie Popsongs mit der Desillusionierung von Liebe umgehen —
 1. PHILOSOPHISCHE GRUNDLAGE (warum dieses Schema)
 -----------------------------------------------------------------------------
 Die westliche Kultur lehrt "den Einen" als einziges echtes Liebesmodell. Die
-Statistik (Scheidungsraten, Resentment, Frustration) ist nicht die Krankheit,
+Statistik (Scheidungsraten, Resentiment, Frustration) ist nicht die Krankheit,
 sondern das Symptom einer Überladung: Der "Eine" nimmt die Stelle Gottes ein.
 Wenn er scheitert, hasst man ihn für sein Menschsein.
 
@@ -95,7 +95,7 @@ Anker. Das ist kein Training, das ist Kontext. Bei niedriger Confidence
 entscheidet der Mensch — Active Learning. Nach 10-15 Review-Songs ist die
 Trefferquote deutlich besser.
 
-Der Mensch hört "Be the One" einmal und versteht. Der Algorithmus braucht
+Der Mensch hört Dua Lipas "Be the One" einmal und versteht. Der Algorithmus braucht
 30 Songs für dasselbe Urteil — aber die 30 Songs ergeben ein statistisch
 robusteres Künstlerprofil als jede Einzelklassifikation.
 
@@ -589,10 +589,11 @@ def build_gephi_graph(cache: dict, threshold: float = SIMILARITY_THRESHOLD):
 
     for name, d in valid:
         practices = d.get("ethical_practices", [])
+        love_compass = d.get("love_compass", "Entzug")
         G.add_node(
             name,
-            label=name,
-            love_compass=d.get("love_compass", "Entzug"),
+            label=f"{love_compass} | {name}",
+            love_compass=love_compass,
             love_scope=d.get("love_scope", "Unknown"),
             ex_stance=d.get("ex_stance", "Ambivalent"),
             conflict_style=d.get("conflict_style", "Negotiating"),

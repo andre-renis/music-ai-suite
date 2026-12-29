@@ -4,7 +4,7 @@
 
 🔗 **Repository:** [github.com/andre-renis/music-ai-suite](https://github.com/andre-renis/music-ai-suite)
 
-Die **Music AI Suite** verwandelt einen Musikordner auf deiner Festplatte in eine lokale Wissens- und Forschungsdatenbank. Sie lädt Alben herunter, transkribiert und übersetzt Lyrics, ermöglicht Chats mit Künstlern und kartiert deren „Love-Axis“ für **Gephi**, d.h. der persönliche Umgang mit Entäuschung von Liebe. Diese Love-Axis des Künstlers wird verbunden und interaktiv dargestellt/gewichtet mit der Axis der anderen Künstler deiner Sammlung. Die Möglichkeiten der Auswertung der strukturierten Datensammlung sind vielfältig. 
+Die **Music AI Suite** verwandelt einen Musikordner auf deiner Festplatte in eine lokale Wissens- und Forschungsdatenbank. Sie lädt Alben herunter, transkribiert und übersetzt Lyrics, ermöglicht Chats mit Künstlern und kartiert deren „Love-Axis“ für **Gephi**, d.h. der persönliche Umgang mit Entäuschung von Liebe. Diese Love-Axis des Künstlers wird verbunden und interaktiv dargestellt/gewichtet mit der Love-Axis der anderen Künstler deiner Sammlung. Die Möglichkeiten der Auswertung der strukturierten Datensammlung sind vielfältig. 
 
 ## 🗺️ Die Werkzeuge & der Workflow im Überblick
 
@@ -12,31 +12,30 @@ Der geplante Ablauf verbindet vier Hauptwerkzeuge. Er ist noch nicht vollständi
 
 ### 1. `looki.py` – Alben vorbereiten und herunterladen
 
-Liest `albums.csv` und lädt die eingetragenen YouTube-Playlists als getaggte MP3s herunter. Auf Wunsch erzeugt es mit `--generate` eine Vorschlagsdatei `albums_generated.csv`; die Vorschläge werden geprüft und bei Bedarf manuell nach `albums.csv` übernommen. Die Alben dienen Experimentier- bzw, Testzwecken. Die max. Quality von yt-dlp liegt bei 192kb/s, das ist die Hälfte von guten (384kb/s) mp3's, also LP/CD rips oder official downloads.
+Liest `albums.csv` und lädt die eingetragenen YouTube-Playlists (via yt-dlp) als getaggte MP3s herunter. Auf Wunsch erzeugt es mit `--generate` eine Vorschlagsdatei `albums_generated.csv`; die Vorschläge werden geprüft und bei Bedarf manuell nach `albums.csv` übernommen. Die Alben dienen Experimentier- bzw, Testzwecken zur Auswertung. Die max. Quality von yt-dlp liegt bei 192kb/s, das ist die Hälfte von guten (384kb/s) mp3's, also LP/CD rips oder official downloads. Es werden derzeit nur die Lyrics ausgewertet, yt-dlp ist für diesen Zweck ausreichend. Musik Alben haben meistens eine prägnante Intention.
 
-Looki kann dir eine `albums_generated.csv` erstellen zu beliebigen Themen.  Dafür wird Youtube durchsucht, nach URL's mit _playlist=._ 
-
+Looki kann dir eine `albums_generated.csv` erstellen zu beliebigen musikalischen Themen. 
 
 ![looki](screens/looki.png)
 
 
 ### 2. `tipsy.py` – Lyrics transkribieren und übersetzen (99+ Sprachen)
 
-Verarbeitet Musikdateien oder Videos, sucht verfügbare Lyrics und transkribiert bei Bedarf lokal mit Whisper. Lyrics und Übersetzungen können in Dateien und MP3-Tags gespeichert werden. Das zugrunde liegende lokale Sprachmodell, Whisper, unterstützt **99+ Sprachen** und Idiome. Tipsy benötigt für flüssiges Arbeiten viel CPU/GPU und RAM. Funktioniert je nach Modell auch auf schwächeren Rechnern, dauert aber bei vielen Alben (overnight processes).
+Verarbeitet Musikdateien oder Videos, sucht verfügbare Lyrics und transkribiert bei Bedarf lokal mit Whisper. Lyrics und Übersetzungen können in Dateien und MP3-Tags gespeichert werden. Das zugrunde liegende lokale Sprachmodell, Whisper, unterstützt **99+ Sprachen** und Idiome. 
 
 
 ![tipsy](screens/tipsy.png)
 
 
-### 3. `arty.py` – Künstlerwissen und Chat
+### 3. `arty.py` – Künstlerwissen und Chat 
 
-Nimmt einen Künstlerordner entgegen. Wenn dort noch keine Text-Wissensbasis liegt, sammelt `arty.py` Lyrics, Wikipedia-Biografie und YouTube-Interviews in `<Künstler>/_ki_wissen/` und startet anschließend den lokalen Künstler-Chat. Dabei nutzt es `fetch_artist_data.py` zum Sammeln und `artist_chat.py` für den Chat; bei Interviews ohne Untertitel kann der Sammler `tipsy.py` zur Transkription verwenden. Derzeit werden die top5 interviews auf YT verwendet. Die Anzahl kann man in `arty.py` auch erhöhen.
+Nimmt einen Künstlerordner entgegen. Wenn dort noch keine Text-Wissensbasis liegt, sammelt `arty.py` Lyrics, Wikipedia-Biografie und YouTube-Interviews in `<Künstler>/_ki_wissen/` und startet anschließend den lokalen Künstler-Chat. Dabei nutzt es `fetch_artist_data.py` zum Sammeln und `artist_chat.py` für den Chat; bei Interviews ohne Untertitel kann arty in `tipsy.py` zur Transkription verwenden. Derzeit werden die top5 interviews auf YT verwendet. Die Anzahl kann man in `arty.py` definieren.
 
 
 ![arty](screens/arty..png)
 
 
-### 4. `smiley.py` – Zusammenhäge verstehen
+### 4. `smiley.py` – Zusammenhänge verstehen
 
 Liest die `_ki_wissen/`-Ordner der Künstler aus, erstellt pro Künstler ein Kompass-Profil (LOVE.AXIS) und exportiert unter anderem eine CSV sowie ein Netzwerk aller Künstler deiner Sammlung für **Gephi**.
 
@@ -46,8 +45,8 @@ Die Grafik zeigt Main und secondary Axis für sieben Künstler, deren Zusammenha
 Die Love-Axis muss bei Veränderung neu durch das Material gehen. 
 
 
-![smiley](screens/simley.png
-)
+![smiley](screens/simley.png)
+
 
 ## 🛠️ 1. Schritt-für-Schritt-Installation (Für Einsteiger)
 
@@ -291,7 +290,7 @@ python smiley.py --rebuild
 
 * `<Künstler>/_ki_wissen/compass.json` – Das dauerhafte Profil direkt beim Künstler.
 
-* `relationship_compass_map.gexf` – Netzwerkdatei zum Öffnen und Visualisieren in [**Gephi**](https://gephi.org/) (Knoten = Künstler, Kanten = geteilte Praktiken, gleicher Kompass, thematische Nähe oder ethischer Kontrast).
+* `relationship_compass_map.gexf` – Netzwerkdatei zum Öffnen und Visualisieren in [**Gephi**](https://gephi.org/) (Knotenlabels im Format `love_compass | Künstler`, Kanten = geteilte Praktiken, gleicher Kompass, thematische Nähe oder ethischer Kontrast).
 
 * `artist_compass.csv` – Übersichtliche Tabelle für Excel, LibreOffice oder SQLite.
 
@@ -310,5 +309,10 @@ python smiley.py --rebuild
 ## 💖 Credits & Widmungen
 
 © Berlin 2026 **André Renis**
+
+looki is dedicated to music of Young Miko
+tipsy is dedicated to music of Nicki Nicole
+arty is dedicated to music of Ariana Grande
+smiley is dedicated to music of Miley Cyrus
 
 **AI assistance** – Copilot, DeepSeek and Gemini
