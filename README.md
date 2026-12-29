@@ -309,10 +309,12 @@ python smiley.py --rebuild
 ## 💖 Credits & Widmungen
 
 © **André Giancarlo Renis** Berlin 2026
+MIT LICENSE
 
-looki is dedicated to music of Young Miko
-tipsy is dedicated to music of Nicki Nicole
-arty is dedicated to music of Ariana Grande
-smiley is dedicated to music of Miley Cyrus
+
+looki is dedicated to music of **Young Miko**
+tipsy is dedicated to music of **Nicki Nicole**
+arty is dedicated to music of **Ariana Grande**
+smiley is dedicated to music of **Miley Cyrus**
 
 **AI assistance** – Copilot, DeepSeek and Gemini
