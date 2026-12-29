@@ -320,3 +320,5 @@ arty is dedicated to music of **Ariana Grande**
 smiley is dedicated to music of **Miley Cyrus**
 
 **AI assistance** – Copilot, DeepSeek and Gemini
+
+P.S.: The project is still a work in progres, pls stay tuned
