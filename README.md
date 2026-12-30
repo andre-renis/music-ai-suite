@@ -12,19 +12,16 @@ Der geplante Ablauf verbindet vier Hauptwerkzeuge. Er ist noch nicht vollständi
 
 ### 1. `looki.py` – Alben vorbereiten und herunterladen
 
-Liest `albums.csv` und lädt die eingetragenen YouTube-Playlists (via yt-dlp) als getaggte MP3s herunter. Auf Wunsch erzeugt es mit `--generate` eine Vorschlagsdatei `albums_generated.csv`; die Vorschläge werden geprüft und bei Bedarf manuell nach `albums.csv` übernommen. Die Alben dienen Experimentier- bzw, Testzwecken. Die max. Quality von yt-dlp liegt bei 192kb/s, das ist die Hälfte von guten (384kb/s) mp3's, also LP/CD rips oder official downloads. Es werden deshalb derzeit nur die Lyrics ausgewertet.
+Liest `albums.csv` und lädt die eingetragenen YouTube-Playlists (via yt-dlp) als getaggte MP3s herunter. Auf Wunsch erzeugt es mit `--generate` eine Vorschlagsdatei `albums_generated.csv`; die Vorschläge werden geprüft und bei Bedarf manuell nach `albums.csv` übernommen. Die Alben dienen Experimentier- bzw, Testzwecken. Die max. Quality von yt-dlp liegt bei 192kb/s, das ist die Hälfte von guten (384kb/s) mp3's, also LP/CD rips oder official downloads. Es werden nur die Lyrics ausgewertet, d.h. Diskrepanzen Wort/Musik werden derzeit noch nicht erkannt. 
 
-Looki kann dir eine `albums_generated.csv` erstellen zu beliebigen musikalischen Themen. Like:
-"Worst albums of The Rolling Stones"
-"TOP3 Albums having hate as main subject"
-"I love myself, why should I love U"
+Looki kann dir eine `albums_generated.csv` erstellen zu beliebigen musikalischen Themen. 
 
 ![looki](screens/looki.png)
 
 
 ### 2. `tipsy.py` – Lyrics transkribieren und übersetzen (99+ Sprachen)
 
-Verarbeitet Musikdateien oder Videos, sucht verfügbare Lyrics und transkribiert bei Bedarf lokal mit Whisper. Lyrics und Übersetzungen können in Dateien und MP3-Tags gespeichert werden. Das zugrunde liegende lokale Sprachmodell, Whisper, unterstützt **99+ Sprachen** und Idiome. 
+Verarbeitet Musikdateien oder Videos, sucht online (txt/lrc) verfügbare Lyrics und transkribiert bei Bedarf lokal mit Whisper (lrc). Lyrics und Übersetzungen können in Dateien und MP3-Tags gespeichert werden. Das zugrunde liegende lokale Sprachmodell, Whisper, unterstützt **99+ Sprachen** und Idiome. 
 
 
 ![tipsy](screens/tipsy.png)
